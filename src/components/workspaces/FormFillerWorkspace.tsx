@@ -251,7 +251,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
     setSidebarTab('fields');
     setNotice(
       matched > 0
-        ? `Auto-filled ${matched} matching form field${matched === 1 ? '' : 's'} from your local vault!`
+        ? `Auto-filled ${matched} matching form field${matched === 1 ? '' : 's'} from your local vault.`
         : 'No matching AcroForm names found — click any vault snippet to place it on the page.'
     );
   };

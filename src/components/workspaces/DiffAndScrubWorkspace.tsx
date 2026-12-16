@@ -364,7 +364,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                       onClick={() => onHandoffPdf('redact-pdf', scrubFile)}
                       className="text-xs font-bold text-[#E5322D] hover:underline"
                     >
-                      Open in Smart PII Auto-Redact →
+                      Open in Redact PDF →
                     </button>
                   )}
                 </div>

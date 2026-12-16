@@ -550,75 +550,286 @@ export async function applyAnnotationsAndRedactions(
   };
 }
 
+export type WatermarkLayout =
+  | 'diagonal'
+  | 'tiled'
+  | 'center'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right';
+
+export interface WatermarkOptions {
+  mode?: 'text' | 'image';
+  text?: string;
+  opacity: number;
+  fontSize?: number;
+  color?: string;
+  layout: WatermarkLayout;
+  rotation?: number;
+  imageBytes?: Uint8Array;
+  imageMimeType?: string;
+  imageName?: string;
+  imageScalePercent?: number;
+  pageRangeMode?: 'all' | 'first-only' | 'skip-first' | 'custom';
+  customPageRange?: string;
+}
+
+async function normalizeImageStampToPngOrJpg(
+  bytes: Uint8Array,
+  mimeType?: string
+): Promise<{ format: 'png' | 'jpg'; bytes: Uint8Array }> {
+  // Direct lossless path for PNG (preserves alpha transparency)
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return { format: 'png', bytes };
+  }
+  // Direct path for JPEG
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { format: 'jpg', bytes };
+  }
+  // Convert WebP / SVG / BMP cleanly into a transparent PNG via browser Canvas
+  const imgUrl = URL.createObjectURL(new Blob([bytes.slice()], { type: mimeType || 'image/png' }));
+  try {
+    const img = await loadHtmlImage(imgUrl);
+    const w = Math.max(1, img.naturalWidth || img.width || 512);
+    const h = Math.max(1, img.naturalHeight || img.height || 512);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+    const pngBytes = blob
+      ? new Uint8Array(await blob.arrayBuffer())
+      : dataUrlToUint8Array(canvas.toDataURL('image/png'));
+    canvas.width = 0;
+    canvas.height = 0;
+    return { format: 'png', bytes: pngBytes };
+  } finally {
+    URL.revokeObjectURL(imgUrl);
+  }
+}
+
+function getRotatedAnchor(cx: number, cy: number, w: number, h: number, angleDeg: number): { x: number; y: number } {
+  const rad = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = (w / 2) * cos - (h / 2) * sin;
+  const dy = (w / 2) * sin + (h / 2) * cos;
+  return { x: cx - dx, y: cy - dy };
+}
+
 /**
- * 6. Watermark PDF (Diagonal Center or Tiled Grid, Unicode-safe)
+ * 6. Watermark PDF (Custom Text or Image Stamp across multi-page PDFs, Unicode-safe, 100% local)
  */
 export async function addWatermarkPdf(
   file: LoadedFile,
-  options: { text: string; opacity: number; fontSize: number; color: string; layout: 'diagonal' | 'tiled' }
+  options: WatermarkOptions
 ): Promise<ProcessingResult> {
   const doc = await loadPdfLibSafe(file.bytes);
-  const font = await doc.embedFont(StandardFonts.HelveticaBold);
-  const c = hexToRgbNormalized(options.color);
-  const text = options.text.trim() || 'CONFIDENTIAL';
-  const useUnicodePng = !isWinAnsiSafe(text);
-  const unicodeAsset = useUnicodePng
-    ? renderUnicodeTextToPngBytes(text, options.fontSize, options.color, true)
-    : null;
-  const embeddedPng = unicodeAsset ? await doc.embedPng(unicodeAsset.pngBytes) : null;
+  const pages = doc.getPages();
+  const totalPages = pages.length;
 
-  for (const page of doc.getPages()) {
-    const { width, height } = page.getSize();
-    if (options.layout === 'diagonal') {
-      if (embeddedPng && unicodeAsset) {
-        page.drawImage(embeddedPng, {
-          x: width / 2 - unicodeAsset.widthPt / 2,
-          y: height / 2 - unicodeAsset.heightPt / 2,
-          width: unicodeAsset.widthPt,
-          height: unicodeAsset.heightPt,
-          rotate: degrees(35),
-          opacity: options.opacity,
-        });
-      } else {
-        const tw = font.widthOfTextAtSize(text, options.fontSize);
-        page.drawText(text, {
-          x: width / 2 - (tw * 0.8) / 2,
-          y: height / 2 - options.fontSize / 2,
-          size: options.fontSize,
-          font,
-          color: rgb(c.r, c.g, c.b),
-          rotate: degrees(35),
-          opacity: options.opacity,
-        });
-      }
-    } else {
-      const stepX = Math.max(180, options.fontSize * 5.2);
-      const stepY = Math.max(140, options.fontSize * 3.8);
-      for (let x = 40; x < width; x += stepX) {
-        for (let y = 40; y < height; y += stepY) {
-          if (embeddedPng && unicodeAsset) {
-            page.drawImage(embeddedPng, {
+  const mode = options.mode === 'image' ? 'image' : 'text';
+  const opacity = Math.max(0.05, Math.min(1, options.opacity));
+  const defaultAngle =
+    options.layout === 'diagonal' ? 35 : options.layout === 'tiled' ? 30 : 0;
+  const rotation = typeof options.rotation === 'number' ? options.rotation : defaultAngle;
+
+  // Determine target pages
+  let targetIndices: number[];
+  const rangeMode = options.pageRangeMode || 'all';
+  if (rangeMode === 'first-only') {
+    targetIndices = [0];
+  } else if (rangeMode === 'skip-first') {
+    targetIndices = totalPages > 1 ? pages.map((_, idx) => idx).slice(1) : [0];
+  } else if (rangeMode === 'custom') {
+    targetIndices = parsePageRange(options.customPageRange || `1-${totalPages}`, totalPages);
+    if (targetIndices.length === 0) {
+      throw new Error(`No valid pages matched "${options.customPageRange}". Try e.g. 1-3, 5.`);
+    }
+  } else {
+    targetIndices = pages.map((_, idx) => idx);
+  }
+
+  let summaryTargetLabel = '';
+
+  if (mode === 'image') {
+    if (!options.imageBytes || options.imageBytes.byteLength === 0) {
+      throw new Error('Upload a PNG, JPG, WebP, or SVG image stamp first.');
+    }
+    const normalized = await normalizeImageStampToPngOrJpg(options.imageBytes, options.imageMimeType);
+    const embeddedStamp =
+      normalized.format === 'png'
+        ? await doc.embedPng(normalized.bytes)
+        : await doc.embedJpg(normalized.bytes);
+    const scalePct = Math.max(8, Math.min(90, options.imageScalePercent ?? 34)) / 100;
+    const aspect = embeddedStamp.height / Math.max(1, embeddedStamp.width);
+
+    for (const pIdx of targetIndices) {
+      const page = pages[pIdx];
+      const { width, height } = page.getSize();
+      const margin = Math.min(36, width * 0.06);
+
+      if (options.layout === 'tiled') {
+        const tileW = Math.max(48, Math.min(width * 0.36, width * scalePct * 0.65));
+        const tileH = tileW * aspect;
+        const cols = Math.max(2, Math.min(4, Math.round(width / Math.max(150, tileW * 1.65))));
+        const rows = Math.max(2, Math.min(5, Math.round(height / Math.max(140, tileH * 1.85))));
+        const cellW = width / cols;
+        const cellH = height / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = (c + 0.5) * cellW;
+            const cy = (r + 0.5) * cellH;
+            const { x, y } = getRotatedAnchor(cx, cy, tileW, tileH, rotation);
+            page.drawImage(embeddedStamp, {
               x,
               y,
-              width: unicodeAsset.widthPt * 0.7,
-              height: unicodeAsset.heightPt * 0.7,
-              rotate: degrees(30),
-              opacity: options.opacity,
-            });
-          } else {
-            page.drawText(text, {
-              x,
-              y,
-              size: Math.max(14, options.fontSize * 0.65),
-              font,
-              color: rgb(c.r, c.g, c.b),
-              rotate: degrees(30),
-              opacity: options.opacity,
+              width: tileW,
+              height: tileH,
+              rotate: degrees(rotation),
+              opacity,
             });
           }
         }
+      } else {
+        let drawW = width * scalePct;
+        let drawH = drawW * aspect;
+        if (drawH > height * 0.82) {
+          drawH = height * 0.82;
+          drawW = drawH / Math.max(0.01, aspect);
+        }
+        let cx = width / 2;
+        let cy = height / 2;
+        if (options.layout === 'top-left') {
+          cx = margin + drawW / 2;
+          cy = height - margin - drawH / 2;
+        } else if (options.layout === 'top-right') {
+          cx = width - margin - drawW / 2;
+          cy = height - margin - drawH / 2;
+        } else if (options.layout === 'bottom-left') {
+          cx = margin + drawW / 2;
+          cy = margin + drawH / 2;
+        } else if (options.layout === 'bottom-right') {
+          cx = width - margin - drawW / 2;
+          cy = margin + drawH / 2;
+        }
+        const { x, y } = getRotatedAnchor(cx, cy, drawW, drawH, rotation);
+        page.drawImage(embeddedStamp, {
+          x,
+          y,
+          width: drawW,
+          height: drawH,
+          rotate: degrees(rotation),
+          opacity,
+        });
       }
     }
+    summaryTargetLabel = `image stamp "${options.imageName || 'stamp'}"`;
+  } else {
+    const font = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fontSize = Math.max(10, Math.min(120, options.fontSize ?? 44));
+    const colorHex = options.color || '#E5322D';
+    const c = hexToRgbNormalized(colorHex);
+    const text = (options.text || '').trim() || 'CONFIDENTIAL';
+    const useUnicodePng = !isWinAnsiSafe(text);
+    const unicodeAsset = useUnicodePng
+      ? renderUnicodeTextToPngBytes(text, fontSize, colorHex, true)
+      : null;
+    const embeddedPng = unicodeAsset ? await doc.embedPng(unicodeAsset.pngBytes) : null;
+
+    for (const pIdx of targetIndices) {
+      const page = pages[pIdx];
+      const { width, height } = page.getSize();
+      const margin = Math.min(36, width * 0.06);
+
+      if (options.layout === 'tiled') {
+        const tiledFontSize = Math.max(12, fontSize * 0.65);
+        const itemW = embeddedPng && unicodeAsset
+          ? unicodeAsset.widthPt * 0.68
+          : font.widthOfTextAtSize(text, tiledFontSize);
+        const itemH = embeddedPng && unicodeAsset
+          ? unicodeAsset.heightPt * 0.68
+          : tiledFontSize * 0.85;
+        const cols = Math.max(2, Math.min(4, Math.round(width / Math.max(165, itemW * 1.4))));
+        const rows = Math.max(3, Math.min(5, Math.round(height / Math.max(145, itemH * 4.2))));
+        const cellW = width / cols;
+        const cellH = height / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const cx = (col + 0.5) * cellW;
+            const cy = (r + 0.5) * cellH;
+            const { x, y } = getRotatedAnchor(cx, cy, itemW, itemH, rotation);
+            if (embeddedPng && unicodeAsset) {
+              page.drawImage(embeddedPng, {
+                x,
+                y,
+                width: itemW,
+                height: itemH,
+                rotate: degrees(rotation),
+                opacity,
+              });
+            } else {
+              page.drawText(text, {
+                x,
+                y,
+                size: tiledFontSize,
+                font,
+                color: rgb(c.r, c.g, c.b),
+                rotate: degrees(rotation),
+                opacity,
+              });
+            }
+          }
+        }
+      } else {
+        const itemW = embeddedPng && unicodeAsset
+          ? unicodeAsset.widthPt
+          : font.widthOfTextAtSize(text, fontSize);
+        const itemH = embeddedPng && unicodeAsset
+          ? unicodeAsset.heightPt
+          : fontSize * 0.85;
+        let cx = width / 2;
+        let cy = height / 2;
+        if (options.layout === 'top-left') {
+          cx = margin + itemW / 2;
+          cy = height - margin - itemH / 2;
+        } else if (options.layout === 'top-right') {
+          cx = width - margin - itemW / 2;
+          cy = height - margin - itemH / 2;
+        } else if (options.layout === 'bottom-left') {
+          cx = margin + itemW / 2;
+          cy = margin + itemH / 2;
+        } else if (options.layout === 'bottom-right') {
+          cx = width - margin - itemW / 2;
+          cy = margin + itemH / 2;
+        }
+        const { x, y } = getRotatedAnchor(cx, cy, itemW, itemH, rotation);
+        if (embeddedPng && unicodeAsset) {
+          page.drawImage(embeddedPng, {
+            x,
+            y,
+            width: itemW,
+            height: itemH,
+            rotate: degrees(rotation),
+            opacity,
+          });
+        } else {
+          page.drawText(text, {
+            x,
+            y,
+            size: fontSize,
+            font,
+            color: rgb(c.r, c.g, c.b),
+            rotate: degrees(rotation),
+            opacity,
+          });
+        }
+      }
+    }
+    summaryTargetLabel = `"${text}" text watermark`;
   }
 
   const outBytes = await doc.save({ useObjectStreams: true });
@@ -629,7 +840,7 @@ export async function addWatermarkPdf(
     bytes: outBytes,
     originalSizeBytes: file.sizeBytes,
     outputSizeBytes: outBytes.byteLength,
-    summaryNote: `Applied "${text}" watermark (${options.layout}) across ${doc.getPageCount()} pages`,
+    summaryNote: `Applied ${summaryTargetLabel} (${options.layout}) onto ${targetIndices.length} of ${totalPages} page${totalPages === 1 ? '' : 's'}`,
     outputKind: 'pdf',
   };
 }
@@ -1140,7 +1351,7 @@ export async function imagesToPdf(
     bytes: outBytes,
     originalSizeBytes: totalIn,
     outputSizeBytes: outBytes.byteLength,
-    summaryNote: `Created ${files.length}-page PDF${options.magicScan ? ' with Magic Scan contrast filter' : ''}`,
+    summaryNote: `Created ${files.length}-page PDF${options.magicScan ? ' with high-contrast scan filter' : ''}`,
     outputKind: 'pdf',
   };
 }

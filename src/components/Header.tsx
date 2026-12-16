@@ -310,12 +310,15 @@ export const Header: React.FC<HeaderProps> = ({
           className="relative mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
         >
           {/* Zone 1: Official PDFno Branding (exact crimson mark + crimson PDFno wordmark) */}
-          <button
-            type="button"
-            onClick={() => {
-              closeMenuSmoothly();
-              setMobileMenuOpen(false);
-              onGoHome();
+          <a
+            href="/"
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                e.preventDefault();
+                closeMenuSmoothly();
+                setMobileMenuOpen(false);
+                onGoHome();
+              }
             }}
             className="pdfno-press group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md py-1 text-left transition-opacity duration-150 hover:opacity-90"
             aria-label="PDFno Home"
@@ -324,7 +327,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#E5322D]">
               PDFno
             </span>
-          </button>
+          </a>
 
           {/* Zone 2: Clean Single-Line Dropdown Navigation with GPU-Sliding Indicator */}
           <nav
@@ -435,10 +438,15 @@ export const Header: React.FC<HeaderProps> = ({
                                 className="animate-pdfno-menu-item"
                                 style={{ '--stagger': stagger } as React.CSSProperties}
                               >
-                                <button
-                                  type="button"
+                                <a
+                                  href={`/${tid}`}
                                   role="menuitem"
-                                  onClick={() => handlePickTool(tid)}
+                                  onClick={(e) => {
+                                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                                      e.preventDefault();
+                                      handlePickTool(tid);
+                                    }
+                                  }}
                                   onMouseEnter={() => onPrefetchTool?.(tid)}
                                   onFocus={() => onPrefetchTool?.(tid)}
                                   className={`group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-x-[2px] active:scale-[0.99] ${
@@ -466,7 +474,7 @@ export const Header: React.FC<HeaderProps> = ({
                                     aria-hidden="true"
                                     className="h-3.5 w-3.5 shrink-0 text-[#E5322D] opacity-0 -translate-x-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0 group-hover:opacity-100"
                                   />
-                                </button>
+                                </a>
                               </li>
                             );
                           })}
@@ -480,15 +488,20 @@ export const Header: React.FC<HeaderProps> = ({
                       <span className="text-xs text-[#666B7A]">
                         {activeMenuConfig.footerTip.label}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handlePickTool(activeMenuConfig.footerTip!.toolId)}
+                      <a
+                        href={`/${activeMenuConfig.footerTip.toolId}`}
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                            e.preventDefault();
+                            handlePickTool(activeMenuConfig.footerTip!.toolId);
+                          }
+                        }}
                         onMouseEnter={() => onPrefetchTool?.(activeMenuConfig.footerTip!.toolId)}
                         className="group inline-flex shrink-0 items-center gap-1 font-display text-xs font-bold text-[#E5322D] transition-colors duration-150 hover:text-[#CC2621]"
                       >
                         <span>Open tool</span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1" />
-                      </button>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -599,17 +612,22 @@ export const Header: React.FC<HeaderProps> = ({
                         const t = TOOL_MAP[tid];
                         if (!t) return null;
                         return (
-                          <button
+                          <a
                             key={tid}
-                            type="button"
-                            onClick={() => handlePickTool(tid)}
+                            href={`/${tid}`}
+                            onClick={(e) => {
+                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                                e.preventDefault();
+                                handlePickTool(tid);
+                              }
+                            }}
                             className="pdfno-press group flex items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-[#F6F7FA]"
                           >
                             <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
                             <span className="font-display text-sm font-semibold text-[#181920] group-hover:text-[#E5322D]">
                               {t.title}
                             </span>
-                          </button>
+                          </a>
                         );
                       })}
                     </div>
@@ -622,9 +640,14 @@ export const Header: React.FC<HeaderProps> = ({
                     <div className="mb-2 text-xs font-bold text-[#666B7A]">
                       Automate &amp; Workflows
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handlePickTool('batch-pipeline')}
+                    <a
+                      href="/batch-pipeline"
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                          e.preventDefault();
+                          handlePickTool('batch-pipeline');
+                        }
+                      }}
                       className="pdfno-press group flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-[#F6F7FA]"
                     >
                       <ToolIcon
@@ -635,7 +658,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <span className="font-display text-sm font-semibold text-[#181920] group-hover:text-[#E5322D]">
                         {TOOL_MAP['batch-pipeline'].title}
                       </span>
-                    </button>
+                    </a>
                   </div>
                 )}
               </div>

@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowUp,
-  Check,
   Code2,
   Download,
   FileArchive,
@@ -31,6 +30,8 @@ interface FooterProps {
   onOpenShortcuts: () => void;
   onOpenPrivacyProof?: () => void;
   onOpenInfoTab?: (tab: InfoCenterTab) => void;
+  onOpenShare?: () => void;
+  onOpenInsights?: () => void;
   onClearRecent?: () => void;
 }
 
@@ -106,6 +107,9 @@ const FOOTER_COLUMNS: Array<{
   },
 ];
 
+const isPlainLeftClick = (e: React.MouseEvent<HTMLAnchorElement>) =>
+  !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+
 export const Footer: React.FC<FooterProps> = ({
   variant,
   activeToolId,
@@ -117,42 +121,13 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenShortcuts,
   onOpenPrivacyProof,
   onOpenInfoTab,
+  onOpenShare,
+  onOpenInsights,
   onClearRecent,
 }) => {
   const { isInstallable, install } = usePWAInstall();
   const { items: zipItems, setDrawerOpen: setZipDrawerOpen } = useExportTray();
-  const [shareState, setShareState] = useState<'idle' | 'copied'>('idle');
   const modKey = isMacPlatform() ? '⌘K' : 'Ctrl+K';
-
-  const handleShare = async () => {
-    const activeTool = activeToolId ? TOOL_MAP[activeToolId] : null;
-    const baseUrl = `${window.location.origin}${window.location.pathname}`;
-    const shareUrl = activeTool ? `${baseUrl}#${activeTool.id}` : baseUrl;
-    const shareTitle = activeTool
-      ? `PDFno — ${activeTool.title}`
-      : 'PDFno — Free Offline PDF & Image Studio';
-    const shareText = activeTool
-      ? `${activeTool.title} right in your browser with 0 KB uploaded, zero sign-up, and zero watermarks on PDFno.`
-      : 'Merge, compress to exact KB/MB caps, password-protect, redact PII, fill forms, OCR & convert PDFs 100% locally in your browser (zero uploads).';
-
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
-        return;
-      }
-    } catch {
-      // Fall through to clipboard if cancelled or unavailable
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShareState('copied');
-      setTimeout(() => setShareState('idle'), 2200);
-    } catch {
-      setShareState('copied');
-      setTimeout(() => setShareState('idle'), 2200);
-    }
-  };
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -164,31 +139,36 @@ export const Footer: React.FC<FooterProps> = ({
         data-testid="pdfno-footer"
         className="mt-auto border-t border-[#ECEEF2] bg-white"
       >
-        <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#666B7A]">
-            <button
-              type="button"
-              onClick={onGoHome}
+            <a
+              href="/"
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  onGoHome();
+                }
+              }}
               className="group inline-flex items-center gap-1.5 font-display font-extrabold text-[#181920] transition-colors hover:text-[#E5322D]"
             >
               <PdfnoBrandMark className="h-5 w-5" />
               <span>PDFno</span>
-            </button>
+            </a>
             <span aria-hidden="true" className="text-[#CBD0DC]">·</span>
             <span className="font-mono tabular-nums">{TOOLS.length} local tools</span>
             <span aria-hidden="true" className="text-[#CBD0DC]">·</span>
-            <span>0 B uploaded</span>
+            <span className="font-mono tabular-nums">0 B uploaded</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <button
               type="button"
               onClick={onOpenSearch}
-              className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-medium text-[#373A46] transition-colors hover:border-[#CFD4DF] hover:bg-white hover:text-[#181920]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#525665] transition-colors hover:text-[#181920]"
             >
-              <Search className="h-3.5 w-3.5 text-[#666B7A]" />
+              <Search className="h-3.5 w-3.5 text-[#8A909E]" />
               <span>Jump</span>
-              <kbd className="rounded border border-[#E5E8EF] bg-white px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
+              <kbd className="rounded border border-[#E5E8EF] bg-[#FAFBFD] px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
                 {modKey}
               </kbd>
             </button>
@@ -197,10 +177,10 @@ export const Footer: React.FC<FooterProps> = ({
               type="button"
               data-testid="footer-zip-batch-btn"
               onClick={() => setZipDrawerOpen(true)}
-              className={`pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 font-medium transition-colors ${
                 zipItems.length > 0
-                  ? 'border-[#E5322D]/35 bg-[#FFF5F5] text-[#E5322D]'
-                  : 'border-[#E5E8EF] bg-[#FAFBFD] text-[#373A46] hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]'
+                  ? 'font-semibold text-[#E5322D]'
+                  : 'text-[#525665] hover:text-[#181920]'
               }`}
             >
               <FileArchive className="h-3.5 w-3.5" />
@@ -211,11 +191,10 @@ export const Footer: React.FC<FooterProps> = ({
               type="button"
               data-testid="footer-shortcuts-btn"
               onClick={onOpenShortcuts}
-              className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-medium text-[#373A46] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+              className="inline-flex items-center gap-1 font-medium text-[#525665] transition-colors hover:text-[#181920]"
             >
-              <Keyboard className="h-3.5 w-3.5" />
               <span>Shortcuts</span>
-              <kbd className="rounded border border-[#E5E8EF] bg-white px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
+              <kbd className="rounded border border-[#E5E8EF] bg-[#FAFBFD] px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
                 ?
               </kbd>
             </button>
@@ -225,7 +204,7 @@ export const Footer: React.FC<FooterProps> = ({
                 type="button"
                 data-testid="footer-privacy-btn"
                 onClick={onOpenPrivacyProof}
-                className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-medium text-[#373A46] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                className="inline-flex items-center gap-1 font-medium text-[#525665] transition-colors hover:text-[#181920]"
               >
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                 <span>Verify Privacy</span>
@@ -237,39 +216,31 @@ export const Footer: React.FC<FooterProps> = ({
                 type="button"
                 data-testid="footer-feedback-btn"
                 onClick={() => onOpenInfoTab('feedback')}
-                className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-medium text-[#373A46] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                className="font-medium text-[#525665] transition-colors hover:text-[#181920]"
               >
-                <span>Feedback</span>
+                Feedback
+              </button>
+            )}
+
+            {onOpenShare && (
+              <button
+                type="button"
+                data-testid="footer-share-btn"
+                onClick={onOpenShare}
+                className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#E5322D]" />
+                <span>Share Tool</span>
               </button>
             )}
 
             <button
               type="button"
-              data-testid="footer-share-btn"
-              onClick={handleShare}
-              className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-2.5 py-1.5 text-xs font-medium text-[#373A46] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
-            >
-              {shareState === 'copied' ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Tool link copied</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="h-3.5 w-3.5 text-[#E5322D]" />
-                  <span>Share Tool</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={scrollToTop}
               aria-label="Back to top"
-              className="pdfno-press inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-2.5 py-1.5 text-xs font-medium text-[#525665] transition-colors hover:border-[#CFD4DF] hover:text-[#181920]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920]"
             >
               <ArrowUp className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Top</span>
             </button>
           </div>
         </div>
@@ -283,19 +254,24 @@ export const Footer: React.FC<FooterProps> = ({
       className="pdfno-cv-section border-t border-[#ECEEF2] bg-[#FAFBFD]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6 lg:px-8">
-        {/* Top Row: Brand Identity + Real Utility Actions */}
+        {/* Top Row: Brand Identity + Clean Utility Bar (Calm, Zero Button Clutter) */}
         <div className="flex flex-col items-start justify-between gap-6 border-b border-[#ECEEF2] pb-9 lg:flex-row lg:items-center">
-          <div className="max-w-md">
-            <button
-              type="button"
-              onClick={scrollToTop}
+          <div className="max-w-lg">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  scrollToTop();
+                }
+              }}
               className="group inline-flex items-center gap-2.5 text-left"
             >
               <PdfnoBrandMark className="h-8 w-8 transition-transform duration-150 group-hover:scale-[1.03]" />
               <span className="font-display text-xl font-extrabold tracking-[-0.025em] text-[#E5322D]">
                 PDFno
               </span>
-            </button>
+            </a>
             <p className="mt-2.5 text-[13px] leading-relaxed text-[#525665]">
               Open-source, browser-local PDF &amp; image studio by{' '}
               <a
@@ -309,6 +285,41 @@ export const Footer: React.FC<FooterProps> = ({
               . Every tool runs strictly in your browser memory — zero uploads, zero signups, free
               forever.
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              <a
+                href={PROJECT_INFO.githubRepoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="footer-github-btn"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#181920] transition-colors hover:text-[#E5322D]"
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                <span>GitHub Repository</span>
+              </a>
+              {onOpenPrivacyProof && (
+                <button
+                  type="button"
+                  data-testid="footer-privacy-btn"
+                  onClick={onOpenPrivacyProof}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#525665] transition-colors hover:text-[#E5322D]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Verify Privacy &amp; IT PDF</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="footer-shortcuts-btn"
+                onClick={onOpenShortcuts}
+                className="inline-flex items-center gap-1.5 font-medium text-[#525665] transition-colors hover:text-[#E5322D]"
+              >
+                <Keyboard className="h-3.5 w-3.5 text-[#8A909E]" />
+                <span>Shortcuts</span>
+                <kbd className="rounded border border-[#E5E8EF] bg-white px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
+                  ?
+                </kbd>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -335,81 +346,35 @@ export const Footer: React.FC<FooterProps> = ({
               }`}
             >
               <FileArchive className="h-3.5 w-3.5 text-[#E5322D]" />
-              <span>Batch ZIP Export{zipItems.length > 0 ? ` (${zipItems.length})` : ''}</span>
-              <kbd className="rounded border border-[#E5E8EF] bg-[#FAFBFD] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#666B7A]">
-                G Z
-              </kbd>
+              <span>ZIP Batch{zipItems.length > 0 ? ` (${zipItems.length})` : ''}</span>
             </button>
 
-            <button
-              type="button"
-              data-testid="footer-shortcuts-btn"
-              onClick={onOpenShortcuts}
-              className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
-            >
-              <Keyboard className="h-3.5 w-3.5 text-[#E5322D]" />
-              <span>Keyboard Shortcuts</span>
-              <kbd className="rounded border border-[#E5E8EF] bg-[#FAFBFD] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#666B7A]">
-                ?
-              </kbd>
-            </button>
-
-            {onOpenPrivacyProof && (
+            {onOpenShare && (
               <button
                 type="button"
-                data-testid="footer-privacy-btn"
-                onClick={onOpenPrivacyProof}
-                className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                data-testid="footer-share-btn"
+                onClick={onOpenShare}
+                className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#181920] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#2B2D38]"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Verify Privacy &amp; IT PDF</span>
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Share PDFno</span>
               </button>
             )}
-
-            <a
-              href={PROJECT_INFO.githubProfileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="footer-github-btn"
-              className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#181920] hover:bg-[#181920] hover:text-white"
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              <span>GitHub Open Source</span>
-            </a>
-
-            <button
-              type="button"
-              data-testid="footer-share-btn"
-              onClick={handleShare}
-              className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-3.5 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
-            >
-              {shareState === 'copied' ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Link copied</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="h-3.5 w-3.5 text-[#E5322D]" />
-                  <span>Share PDFno</span>
-                </>
-              )}
-            </button>
 
             {isInstallable && (
               <button
                 type="button"
                 onClick={install}
-                className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#CC2621]"
+                className="pdfno-press inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#CC2621]"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Install Offline App</span>
+                <span>Install App</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Complete 5-Column Directory of All 37 Tools */}
+        {/* Complete 5-Column Semantic Link Directory of All 38 Tools */}
         <nav
           aria-label="Complete PDFno tool directory"
           className="mt-9 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5"
@@ -426,9 +391,14 @@ export const Footer: React.FC<FooterProps> = ({
                   const isActive = activeToolId === tid;
                   return (
                     <li key={tid}>
-                      <button
-                        type="button"
-                        onClick={() => onSelectTool(tid)}
+                      <a
+                        href={`/${tid}`}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onSelectTool(tid);
+                          }
+                        }}
                         onMouseEnter={() => onPrefetchTool?.(tid)}
                         onFocus={() => onPrefetchTool?.(tid)}
                         className={`group inline-flex items-center gap-1.5 text-left text-[12.5px] transition-colors duration-150 ${
@@ -440,7 +410,7 @@ export const Footer: React.FC<FooterProps> = ({
                         <span className="transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5">
                           {t.title}
                         </span>
-                      </button>
+                      </a>
                     </li>
                   );
                 })}
@@ -458,7 +428,7 @@ export const Footer: React.FC<FooterProps> = ({
             <span aria-hidden="true">·</span>
             <span className="font-mono tabular-nums">{TOOLS.length} browser-local tools</span>
             <span aria-hidden="true">·</span>
-            <span>0 B uploaded</span>
+            <span className="font-mono tabular-nums">0 B uploaded</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -497,6 +467,16 @@ export const Footer: React.FC<FooterProps> = ({
                   Feedback &amp; Contact
                 </button>
               </>
+            )}
+            {onOpenInsights && (
+              <button
+                type="button"
+                data-testid="footer-insights-btn"
+                onClick={onOpenInsights}
+                className="font-medium text-[#525665] transition-colors hover:text-[#E5322D]"
+              >
+                Cookies &amp; Insights
+              </button>
             )}
             {hasRecentTools && onClearRecent && (
               <button

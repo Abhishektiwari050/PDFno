@@ -110,7 +110,7 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
         {
           heading: '4. Open-Source Transparency & Maintainer Contact',
           lines: [
-            `- PDFno is open source (${PROJECT_INFO.license} License) — inspect or self-host via github.com/${PROJECT_INFO.githubUsername}.`,
+            `- PDFno is open source (${PROJECT_INFO.license} License) — inspect or self-host via github.com/${PROJECT_INFO.githubUsername}/pdfno.`,
             '- Zero third-party tracking cookies, ad scripts, or user account databases.',
             '- Optional convenience data (recent tools, saved workflows, form vault) stays in browser localStorage.',
             `- Maintainer: ${PROJECT_INFO.maintainerName} | Email: ${PROJECT_INFO.contactEmail} | Phone: ${PROJECT_INFO.contactPhone}`,
@@ -147,7 +147,7 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
         color: rgb(0.9, 0.91, 0.94),
       });
       page.drawText(
-        `PDFno — Open-Source (${PROJECT_INFO.license}) Browser-Local PDF & Image Studio · github.com/${PROJECT_INFO.githubUsername}`,
+        `PDFno — Open-Source (${PROJECT_INFO.license}) Browser-Local PDF & Image Studio · github.com/${PROJECT_INFO.githubUsername}/pdfno`,
         {
           x: 50,
           y: 48,
@@ -298,12 +298,12 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
               </span>
             </div>
             <a
-              href={PROJECT_INFO.githubProfileUrl}
+              href={PROJECT_INFO.githubRepoUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono font-semibold text-[#E5322D] hover:underline"
             >
-              github.com/{PROJECT_INFO.githubUsername}
+              github.com/{PROJECT_INFO.githubUsername}/pdfno
             </a>
           </div>
 

@@ -1,17 +1,23 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BatchExportTray } from './components/BatchExportTray';
 import { CommandPalette, QuickDropLaunchModal } from './components/CommandPalette';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomeHub } from './components/HomeHub';
 import { InfoCenterModal, InfoCenterTab } from './components/InfoCenterModal';
 import { PrivacyProofModal } from './components/PrivacyProofModal';
+import { ShareSheetModal } from './components/ShareSheetModal';
 import { ChordHintToast, ShortcutsModal } from './components/ShortcutsModal';
 import {
   OfflineIndicator,
   WorkspaceBreadcrumb,
   WorkspaceErrorBoundary,
 } from './components/WorkspaceChrome';
+
+const LazyAnalyticsModal = lazy(() =>
+  import('./components/AnalyticsModal').then((m) => ({ default: m.AnalyticsModal }))
+);
 import {
   LazyDiffAndScrubWorkspace,
   LazyEditorRedactWorkspace,
@@ -25,15 +31,15 @@ import {
 import { ExportTrayProvider, useExportTray } from './context/ExportTrayContext';
 import { isEditableTarget, TOOL_CHORD_SHORTCUTS } from './data/shortcuts';
 import { TOOL_MAP } from './data/tools';
+import { trackLanding, trackToolOpen } from './engines/analytics';
 import { fileToLoadedFile } from './engines/pdfUtils';
+import {
+  getToolPath,
+  getToolShareUrl,
+  normalizeLegacyHashUrl,
+  readToolFromLocation,
+} from './engines/router';
 import { LoadedFile, ToolId } from './types/pdfno';
-
-function readToolFromHash(): ToolId | null {
-  if (typeof window === 'undefined') return null;
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim();
-  if (raw && raw in TOOL_MAP) return raw as ToolId;
-  return null;
-}
 
 const RECENT_TOOLS_KEY = 'pdfno_recent_tools_v1';
 
@@ -51,13 +57,17 @@ function loadRecentTools(): ToolId[] {
 
 function AppShell() {
   const { drawerOpen: zipDrawerOpen, setDrawerOpen: setZipDrawerOpen } = useExportTray();
-  const [activeToolId, setActiveToolId] = useState<ToolId | null>(() => readToolFromHash());
+  const [activeToolId, setActiveToolId] = useState<ToolId | null>(() => readToolFromLocation());
   const [stagedFiles, setStagedFiles] = useState<LoadedFile[]>([]);
   const [workspaceSessionKey, setWorkspaceSessionKey] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(false);
   const [infoTab, setInfoTab] = useState<InfoCenterTab | null>(null);
+  const [shareModal, setShareModal] = useState<{ open: boolean; message?: string }>({
+    open: false,
+  });
   const [gChordActive, setGChordActive] = useState(false);
   const gChordTimerRef = useRef<number | null>(null);
   const [quickDropFiles, setQuickDropFiles] = useState<LoadedFile[]>([]);
@@ -72,16 +82,27 @@ function AppShell() {
     setGChordActive(false);
   }, []);
 
-  // Sync browser back/forward navigation with hash routes
+  // Upgrade any legacy #tool-id URL to clean /tool-id path & record initial landing
   useEffect(() => {
-    const onHashChange = () => {
-      const next = readToolFromHash();
+    normalizeLegacyHashUrl();
+    trackLanding(window.location.pathname || '/');
+  }, []);
+
+  // Sync browser back/forward navigation with clean path routes (and legacy hash links)
+  useEffect(() => {
+    const syncRoute = () => {
+      normalizeLegacyHashUrl();
+      const next = readToolFromLocation();
       setActiveToolId(next);
       setStagedFiles([]);
       setWorkspaceSessionKey((k) => k + 1);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   // Dynamic SEO title, description, OpenGraph & JSON-LD structured data per active tool
@@ -95,7 +116,7 @@ function AppShell() {
       : 'Merge, split, compress, edit, sign, redact, compare, OCR, and convert PDFs and images right in your browser. 100% free, zero uploads, no login, no ads.';
 
     const origin = window.location.origin;
-    const canonicalUrl = `${origin}${window.location.pathname}`;
+    const canonicalUrl = getToolShareUrl(tool ? tool.id : null);
     const ogImageUrl = `${origin}/og-image.jpg`;
 
     document.title = title;
@@ -125,7 +146,7 @@ function AppShell() {
       const appSchema = {
         '@type': 'WebApplication',
         name: tool ? `PDFno — ${tool.title}` : 'PDFno',
-        url: tool ? `${canonicalUrl}#${tool.id}` : canonicalUrl,
+        url: canonicalUrl,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'All',
         isAccessibleForFree: true,
@@ -170,9 +191,10 @@ function AppShell() {
     }
   }, [activeToolId]);
 
-  // Record every visited tool (clicks, direct hash URLs, shared links) into local Recent strip
+  // Record every visited tool into local Recent strip + lightweight opt-in analytics
   useEffect(() => {
     if (!activeToolId) return;
+    trackToolOpen(activeToolId);
     setRecentTools((prev) => {
       const next = [activeToolId, ...prev.filter((x) => x !== activeToolId)].slice(0, 5);
       try {
@@ -184,12 +206,14 @@ function AppShell() {
     });
   }, [activeToolId]);
 
-  const openTool = useCallback((id: ToolId, files: LoadedFile[] = []) => {
+  const openTool = useCallback((id: ToolId, files: LoadedFile[] = [], query?: string) => {
     setStagedFiles(files);
     setActiveToolId(id);
     setWorkspaceSessionKey((k) => k + 1);
-    if (window.location.hash !== `#${id}`) {
-      window.history.pushState(null, '', `#${id}`);
+    const targetPath = getToolPath(id, query);
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== targetPath || window.location.hash) {
+      window.history.pushState(null, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
@@ -197,8 +221,8 @@ function AppShell() {
   const goHome = useCallback(() => {
     setActiveToolId(null);
     setStagedFiles([]);
-    if (window.location.hash) {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    if (window.location.pathname !== '/' || window.location.search || window.location.hash) {
+      window.history.pushState(null, '', '/');
     }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
@@ -221,6 +245,16 @@ function AppShell() {
     window.addEventListener('pdfno:handoff', onHandoffEvent);
     return () => window.removeEventListener('pdfno:handoff', onHandoffEvent);
   }, [openTool]);
+
+  // Global Share Sheet event (dispatched from ResultView)
+  useEffect(() => {
+    const onOpenShareEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ message?: string }>).detail;
+      setShareModal({ open: true, message: detail?.message });
+    };
+    window.addEventListener('pdfno:open-share', onOpenShareEvent);
+    return () => window.removeEventListener('pdfno:open-share', onOpenShareEvent);
+  }, []);
 
   const handleHomeDrop = useCallback(async (rawFiles: File[]) => {
     setDropError(null);
@@ -565,6 +599,8 @@ function AppShell() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenPrivacyProof={() => setPrivacyOpen(true)}
         onOpenInfoTab={(nextTab) => setInfoTab(nextTab)}
+        onOpenShare={() => setShareModal({ open: true })}
+        onOpenInsights={() => setInsightsOpen(true)}
         onClearRecent={clearRecentTools}
       />
 
@@ -597,6 +633,21 @@ function AppShell() {
         onClose={() => setInfoTab(null)}
         onOpenPrivacyProof={() => setPrivacyOpen(true)}
       />
+
+      <ShareSheetModal
+        open={shareModal.open}
+        toolId={activeToolId}
+        customMessage={shareModal.message}
+        onClose={() => setShareModal({ open: false })}
+      />
+
+      {insightsOpen && (
+        <Suspense fallback={null}>
+          <LazyAnalyticsModal open={insightsOpen} onClose={() => setInsightsOpen(false)} />
+        </Suspense>
+      )}
+
+      <CookieConsentBanner onOpenInsights={() => setInsightsOpen(true)} />
 
       <ChordHintToast
         visible={gChordActive}

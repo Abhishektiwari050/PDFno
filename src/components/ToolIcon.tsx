@@ -82,10 +82,9 @@ const ICON_REGISTRY: Record<string, React.ComponentType<{ className?: string }>>
 };
 
 /**
- * PurePDF / iLovePDF Signature Duotone Layered-Sheet Tool Icon:
- * A soft pastel offset document back-sheet paired with a vivid rounded-square front tile
- * so users scan tool families (Organize = Crimson/Rose, Convert To = Emerald,
- * Convert From = Violet, OCR = Teal, Optimize/Security = Amber/Orange, Image = Coral) instantly.
+ * Crisp Swiss-Grid Tool Icon:
+ * Perfectly centered, color-coded rounded square with a subtle hairline inset ring
+ * so every icon aligns cleanly with adjacent typography across cards, menus, and breadcrumbs.
  */
 export const ToolIcon: React.FC<{
   name: string;
@@ -94,26 +93,12 @@ export const ToolIcon: React.FC<{
 }> = ({ name, bg = '#E5322D', size = 'md' }) => {
   const Icon = ICON_REGISTRY[name] || FileText;
 
-  const wrapperDims =
+  const tileDims =
     size === 'sm'
-      ? 'h-8 w-8'
+      ? 'h-7 w-7 rounded-[7px]'
       : size === 'lg'
-        ? 'h-14 w-14'
-        : 'h-10 w-10';
-
-  const backOffset =
-    size === 'sm'
-      ? 'h-[26px] w-[26px] rounded-[7px]'
-      : size === 'lg'
-        ? 'h-[46px] w-[46px] rounded-[13px]'
-        : 'h-[33px] w-[33px] rounded-[9px]';
-
-  const frontDims =
-    size === 'sm'
-      ? 'h-[26px] w-[26px] rounded-[7px]'
-      : size === 'lg'
-        ? 'h-[46px] w-[46px] rounded-[13px]'
-        : 'h-[33px] w-[33px] rounded-[9px]';
+        ? 'h-12 w-12 rounded-[13px]'
+        : 'h-9 w-9 rounded-[9px]';
 
   const iconDims =
     size === 'sm'
@@ -123,19 +108,12 @@ export const ToolIcon: React.FC<{
         : 'h-[17px] w-[17px] stroke-[2.15]';
 
   return (
-    <span className={`relative inline-flex shrink-0 ${wrapperDims}`} aria-hidden="true">
-      {/* Offset translucent back document sheet */}
-      <span
-        className={`absolute left-0 top-0 will-change-transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-x-[2px] group-hover:-translate-y-[2px] ${backOffset}`}
-        style={{ backgroundColor: bg, opacity: 0.26 }}
-      />
-      {/* Vivid front document tile with crisp white symbol */}
-      <span
-        className={`absolute bottom-0 right-0 inline-flex items-center justify-center text-white shadow-[0_2px_6px_rgba(24,25,32,0.12)] will-change-transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[1.5px] group-hover:translate-y-[1.5px] group-active:scale-95 ${frontDims}`}
-        style={{ backgroundColor: bg }}
-      >
-        <Icon className={iconDims} />
-      </span>
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center text-white ring-1 ring-inset ring-black/[0.08] shadow-[0_1px_2px_rgba(24,25,32,0.12)] will-change-transform transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] group-active:scale-95 ${tileDims}`}
+      style={{ backgroundColor: bg }}
+    >
+      <Icon className={iconDims} />
     </span>
   );
 };

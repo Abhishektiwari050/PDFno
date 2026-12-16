@@ -11,6 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { BUILTIN_RECIPES, encodeRecipeForUrl } from '../../data/pipelineRecipes';
+import { trackShare } from '../../engines/analytics';
 import { runBatchPipeline } from '../../engines/pdfCore';
 import { fileToLoadedFile, formatBytes, generateSamplePdf, makeId } from '../../engines/pdfUtils';
 import {
@@ -88,13 +89,17 @@ function saveRecipesSafe(recipes: PipelineRecipe[]): boolean {
   }
 }
 
-function decodeRecipeFromHash(): { name: string; steps: PipelineStep[] } | null {
+function decodeRecipeFromUrl(): { name: string; steps: PipelineStep[] } | null {
   if (typeof window === 'undefined') return null;
-  const hash = window.location.hash || '';
-  const qIdx = hash.indexOf('?');
-  if (qIdx === -1) return null;
-  const params = new URLSearchParams(hash.slice(qIdx + 1));
-  const raw = params.get('recipe');
+  const searchParams = new URLSearchParams(window.location.search || '');
+  let raw = searchParams.get('recipe');
+  if (!raw) {
+    const hash = window.location.hash || '';
+    const qIdx = hash.indexOf('?');
+    if (qIdx !== -1) {
+      raw = new URLSearchParams(hash.slice(qIdx + 1)).get('recipe');
+    }
+  }
   if (!raw) return null;
   try {
     const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
@@ -128,7 +133,7 @@ export const PipelineWorkspace: React.FC<{
   initialFiles: LoadedFile[];
   onHandoffPdf: (targetTool: ToolId, file: LoadedFile) => void;
 }> = ({ initialFiles, onHandoffPdf }) => {
-  const initialShared = decodeRecipeFromHash();
+  const initialShared = decodeRecipeFromUrl();
   const [files, setFiles] = useState<LoadedFile[]>(initialFiles);
   const [steps, setSteps] = useState<PipelineStep[]>(
     initialShared ? initialShared.steps : BUILTIN_RECIPES[0].steps
@@ -158,14 +163,16 @@ export const PipelineWorkspace: React.FC<{
     const targetName = customName ?? (recipeName.trim() || 'PDFno Custom Workflow');
     const targetSteps = customSteps ?? steps;
     const token = encodeRecipeForUrl(targetName, targetSteps);
-    const shareUrl = `${window.location.origin}${window.location.pathname}#batch-pipeline?recipe=${token}`;
-    window.history.replaceState(null, '', `#batch-pipeline?recipe=${token}`);
+    const nextPath = `/batch-pipeline?recipe=${token}`;
+    const shareUrl = `${window.location.origin}${nextPath}`;
+    window.history.replaceState(null, '', nextPath);
     setCopiedShareUrl(shareUrl);
+    trackShare('batch-pipeline', 'pipeline-recipe-link');
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setStorageNotice(`Copied 1-click link for "${targetName}"!`);
+      setStorageNotice(`Copied direct link for "${targetName}".`);
     } catch {
-      setStorageNotice('Shareable workflow link generated below — copy it to share!');
+      setStorageNotice('Shareable workflow link ready below.');
     }
   };
 
@@ -283,17 +290,17 @@ export const PipelineWorkspace: React.FC<{
       <div className="flex-1 bg-[#F6F7FA] p-5 sm:p-8">
         <div className="mx-auto max-w-4xl space-y-6">
           {sharedBannerName && (
-            <div className="animate-pdfno-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4F46E5]/30 bg-[#EEF2FF] px-5 py-3.5 text-xs text-[#312E81]">
+            <div className="animate-pdfno-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE0E8] bg-white px-5 py-3.5 text-xs text-[#181920] shadow-[0_1px_2px_rgba(24,25,32,0.04)]">
               <div className="flex items-center gap-2">
-                <Link2 className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                <Link2 className="h-4 w-4 shrink-0 text-[#E5322D]" />
                 <span>
-                  Loaded shared workflow: <strong className="font-display">{sharedBannerName}</strong> ({steps.length} steps) — drop your PDFs below to run it in 1 click!
+                  Loaded shared workflow: <strong className="font-display">{sharedBannerName}</strong> ({steps.length} steps) — drop your PDFs below to run it.
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSharedBannerName(null)}
-                className="font-semibold text-[#4F46E5] hover:underline"
+                className="font-semibold text-[#525665] hover:text-[#181920] hover:underline"
               >
                 Dismiss
               </button>
@@ -699,17 +706,17 @@ export const PipelineWorkspace: React.FC<{
             <button
               type="button"
               onClick={() => handleCopyShareLink()}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#4F46E5]/30 bg-[#EEF2FF] px-3 py-2 text-xs font-bold text-[#3730A3] transition-colors hover:bg-[#E0E7FF]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#DCE0E8] bg-[#FAFBFD] px-3 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#181920] hover:bg-white"
             >
               {copiedShareUrl ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  Shareable Link Copied!
+                  Shareable Link Copied
                 </>
               ) : (
                 <>
-                  <Link2 className="h-3.5 w-3.5" />
-                  Copy Shareable 1-Click Link
+                  <Link2 className="h-3.5 w-3.5 text-[#525665]" />
+                  Copy Direct Workflow Link
                 </>
               )}
             </button>
@@ -753,8 +760,8 @@ export const PipelineWorkspace: React.FC<{
                       <button
                         type="button"
                         onClick={() => handleCopyShareLink(rcp.name, rcp.steps)}
-                        className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#4F46E5]"
-                        title="Copy 1-click share link"
+                        className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#181920]"
+                        title="Copy direct workflow link"
                         aria-label={`Copy share link for ${rcp.name}`}
                       >
                         <Link2 className="h-3.5 w-3.5" />

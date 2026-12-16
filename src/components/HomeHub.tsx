@@ -128,14 +128,22 @@ const AUDIENCE_WORKFLOWS: Record<'students' | 'business', AudienceWorkflow[]> = 
   ],
 };
 
+const isPlainLeftClick = (e: React.MouseEvent<HTMLAnchorElement>) =>
+  !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+
 const ToolTile: React.FC<{
   tool: ToolDefinition;
   onClick: () => void;
   onPrefetch?: (id: ToolId) => void;
 }> = React.memo(({ tool, onClick, onPrefetch }) => (
-  <button
-    type="button"
-    onClick={onClick}
+  <a
+    href={`/${tool.id}`}
+    onClick={(e) => {
+      if (isPlainLeftClick(e)) {
+        e.preventDefault();
+        onClick();
+      }
+    }}
     onMouseEnter={() => onPrefetch?.(tool.id)}
     onFocus={() => onPrefetch?.(tool.id)}
     className="pdfno-press group flex flex-col items-start bg-white px-5 py-5 text-left transition-colors duration-150 hover:bg-[#FAFBFD] focus-visible:z-10"
@@ -147,7 +155,7 @@ const ToolTile: React.FC<{
     <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-[#666B7A]">
       {tool.shortDesc}
     </p>
-  </button>
+  </a>
 ));
 
 export const HomeHub: React.FC<HomeHubProps> = ({
@@ -164,12 +172,23 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   const [query, setQuery] = useState('');
   const [pageDragging, setPageDragging] = useState(false);
 
+  const getWorkflowHref = (wf: AudienceWorkflow): string => {
+    if (wf.recipeId) {
+      const rcp = BUILTIN_RECIPES.find((r) => r.id === wf.recipeId);
+      if (rcp) {
+        return `/batch-pipeline?recipe=${encodeRecipeForUrl(rcp.name, rcp.steps)}`;
+      }
+    }
+    return `/${wf.toolId}`;
+  };
+
   const launchAudienceWorkflow = (wf: AudienceWorkflow) => {
     if (wf.recipeId) {
       const rcp = BUILTIN_RECIPES.find((r) => r.id === wf.recipeId);
       if (rcp) {
         const token = encodeRecipeForUrl(rcp.name, rcp.steps);
-        window.location.hash = `#batch-pipeline?recipe=${token}`;
+        window.history.pushState(null, '', `/batch-pipeline?recipe=${token}`);
+        window.dispatchEvent(new PopStateEvent('popstate'));
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         return;
       }
@@ -178,10 +197,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   };
 
   const copyWorkflowShareLink = async (wf: AudienceWorkflow) => {
-    const rcp = wf.recipeId ? BUILTIN_RECIPES.find((r) => r.id === wf.recipeId) : null;
-    const url = rcp
-      ? `${window.location.origin}${window.location.pathname}#batch-pipeline?recipe=${encodeRecipeForUrl(rcp.name, rcp.steps)}`
-      : `${window.location.origin}${window.location.pathname}#${wf.toolId}`;
+    const url = `${window.location.origin}${getWorkflowHref(wf)}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -303,9 +319,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         {/* Crisp Compact Hero Header */}
         <section>
-          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-            <div>
-              <h1 className="font-display text-[28px] font-extrabold tracking-[-0.025em] text-[#181920] sm:text-[34px] sm:leading-[1.15]">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <h1 className="font-display text-[28px] font-extrabold tracking-[-0.025em] text-[#181920] [text-wrap:balance] sm:text-[34px] sm:leading-[1.15]">
                 Free Online PDF &amp; Image Tools
               </h1>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#666B7A]">
@@ -392,17 +408,22 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 }}
               />
 
-              {/* Standout Signature Action Tab (like PurePDF's crimson highlight button) */}
-              <button
-                type="button"
-                onClick={() => onSelectTool('batch-pipeline')}
+              {/* Standout Signature Action Tab */}
+              <a
+                href="/batch-pipeline"
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onSelectTool('batch-pipeline');
+                  }
+                }}
                 onMouseEnter={() => onPrefetchTool?.('batch-pipeline')}
                 onFocus={() => onPrefetchTool?.('batch-pipeline')}
                 className="pdfno-press ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-[0_2px_8px_rgba(229,50,45,0.22)] transition-colors duration-150 hover:bg-[#CC2621]"
               >
                 <Workflow className="h-3.5 w-3.5" />
                 <span>Batch Pipelines</span>
-              </button>
+              </a>
             </div>
 
             <div className="relative w-full lg:w-64">
@@ -482,17 +503,22 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                     const t = TOOL_MAP[tid];
                     if (!t) return null;
                     return (
-                      <button
+                      <a
                         key={tid}
-                        type="button"
-                        onClick={() => onSelectTool(tid)}
+                        href={`/${tid}`}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onSelectTool(tid);
+                          }
+                        }}
                         onMouseEnter={() => onPrefetchTool?.(tid)}
                         onFocus={() => onPrefetchTool?.(tid)}
                         className="pdfno-press group inline-flex items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
                       >
                         <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
                         <span>{t.title}</span>
-                      </button>
+                      </a>
                     );
                   })}
                 </section>
@@ -560,101 +586,125 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 );
               })}
 
-              {/* Rich Dark Feature Banner (Matching PurePDF's signature mid-page banner) */}
+              {/* Swiss Architectural Batch Pipelines Feature Strip (Zero Gradients, Real Tool Tokens) */}
               {activeCategory === 'all' && (
-                <section className="pdfno-cv-section overflow-hidden rounded-2xl bg-gradient-to-r from-[#1A1229] via-[#271636] to-[#3B1732] px-6 py-6 text-white shadow-[0_14px_34px_-16px_rgba(26,18,41,0.45)] sm:px-8">
-                  <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-                    <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-                      {/* Crisp Miniature Visual Document-Pipeline Graphic */}
-                      <div
-                        aria-hidden="true"
-                        className="flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] p-2.5"
-                      >
-                        <div className="flex h-12 w-10 flex-col justify-between rounded-md bg-white p-1.5 text-[#181920] shadow-xs">
-                          <div className="h-1.5 w-5 rounded-xs bg-[#E5322D]" />
-                          <div className="space-y-1">
-                            <div className="h-1 w-full rounded-xs bg-[#E2E5EC]" />
-                            <div className="h-1 w-4/5 rounded-xs bg-[#E2E5EC]" />
-                            <div className="h-1 w-3/5 rounded-xs bg-[#E2E5EC]" />
-                          </div>
-                        </div>
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5322D] text-white shadow-xs">
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </div>
-                        <div className="flex h-12 w-10 flex-col justify-between rounded-md bg-white p-1.5 text-[#181920] shadow-xs">
-                          <div className="h-1.5 w-6 rounded-xs bg-[#10B981]" />
-                          <div className="space-y-1">
-                            <div className="h-1 w-full rounded-xs bg-[#D1FAE5]" />
-                            <div className="h-1 w-4/5 rounded-xs bg-[#E2E5EC]" />
-                            <div className="h-1 w-full rounded-xs bg-[#E2E5EC]" />
-                          </div>
-                        </div>
-                      </div>
+                <section className="pdfno-cv-section overflow-hidden rounded-2xl border border-[#242630] bg-[#181920] px-6 py-7 text-white sm:px-8">
+                  <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+                    <div className="max-w-2xl">
+                      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-white [text-wrap:balance] sm:text-2xl">
+                        Chain repeat PDF steps into one shareable link
+                      </h2>
+                      <p className="mt-2 text-[13.5px] leading-relaxed text-[#B4B9C6]">
+                        Combine Merge, Invert Dark Slides, Page Numbers, Metadata Scrub, and
+                        Compress into a 1-click workflow URL you can share with your class or team.
+                      </p>
 
-                      <div>
-                        <p className="font-display text-[11px] font-bold tracking-wider text-[#FDA4AF] uppercase">
-                          PDFno Batch Pipelines
-                        </p>
-                        <h2 className="mt-0.5 font-display text-lg font-extrabold text-white sm:text-xl">
-                          Repeat the same PDF workflow? Chain &amp; share a 1-click link
-                        </h2>
-                        <p className="mt-1 max-w-xl text-[13px] text-white/75">
-                          Combine Merge, Invert Dark Slides, Page Numbers, Metadata Scrub, and
-                          Compress into a shareable URL that runs 100% locally.
-                        </p>
+                      {/* Real 3-step pipeline preview using actual tool tokens */}
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        {(['merge-pdf', 'scrub-metadata', 'compress-pdf'] as ToolId[]).map(
+                          (stepId, stepIdx) => {
+                            const stepTool = TOOL_MAP[stepId];
+                            if (!stepTool) return null;
+                            return (
+                              <React.Fragment key={stepId}>
+                                <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-semibold text-[#F1F3F7]">
+                                  <ToolIcon
+                                    name={stepTool.iconName}
+                                    bg={stepTool.iconBg}
+                                    size="sm"
+                                  />
+                                  <span>{stepTool.title}</span>
+                                </span>
+                                {stepIdx < 2 && (
+                                  <ArrowRight
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5 shrink-0 text-[#666B7A]"
+                                  />
+                                )}
+                              </React.Fragment>
+                            );
+                          }
+                        )}
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelectTool('batch-pipeline')}
-                      onMouseEnter={() => onPrefetchTool?.('batch-pipeline')}
-                      onFocus={() => onPrefetchTool?.('batch-pipeline')}
-                      className="pdfno-press group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-5 py-3 font-display text-[13.5px] font-bold text-white shadow-sm transition-colors duration-150 hover:bg-[#CC2621]"
-                    >
-                      Build a Pipeline
-                      <ArrowRight className="h-4 w-4 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
-                    </button>
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">
+                      <a
+                        href="/batch-pipeline"
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onSelectTool('batch-pipeline');
+                          }
+                        }}
+                        onMouseEnter={() => onPrefetchTool?.('batch-pipeline')}
+                        onFocus={() => onPrefetchTool?.('batch-pipeline')}
+                        className="pdfno-press group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-5 py-3 font-display text-[13.5px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621]"
+                      >
+                        <span>Build a Pipeline</span>
+                        <ArrowRight className="h-4 w-4 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
+                      </a>
+                    </div>
                   </div>
                 </section>
               )}
             </div>
           )}
 
-          {/* Why Choose PDFno? (Clean PurePDF #1 / #2 / #3 Editorial Row) */}
+          {/* Why Choose PDFno? — Architectural Hairline Proof Grid */}
           <section className="pdfno-cv-section border-t border-[#ECEEF2] pt-11">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#181920]">
-              Why Choose PDFno?
-            </h2>
-            <div className="mt-7 grid grid-cols-1 gap-8 md:grid-cols-3">
-              <div>
-                <span className="font-display text-xs font-bold text-[#E5322D]">#1</span>
-                <h3 className="mt-1.5 font-display text-[15.5px] font-bold text-[#181920]">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#181920] [text-wrap:balance]">
+                Why Choose PDFno?
+              </h2>
+              <span className="font-mono text-xs text-[#666B7A] tabular-nums">
+                {TOOLS.length} browser-local tools · 0 B uploaded
+              </span>
+            </div>
+            <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] md:grid-cols-3">
+              <div className="bg-white p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">01</span>
+                  <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
+                    0 bytes uploaded
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-[15.5px] font-bold text-[#181920]">
                   Private by Design
                 </h3>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-[#666B7A]">
-                  Every PDF, form, and photo is processed locally inside your browser using
-                  WebAssembly and HTML5 Canvas. Zero files ever touch a server.
+                  Every PDF, form, and photo runs inside your local browser memory via WebAssembly
+                  and Canvas. Files never touch a remote server.
                 </p>
               </div>
-              <div>
-                <span className="font-display text-xs font-bold text-[#E5322D]">#2</span>
-                <h3 className="mt-1.5 font-display text-[15.5px] font-bold text-[#181920]">
+              <div className="bg-white p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">02</span>
+                  <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
+                    Exact KB &amp; True Redact
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-[15.5px] font-bold text-[#181920]">
                   Built for Real Bottlenecks
                 </h3>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-[#666B7A]">
-                  Hit exact KB/MB upload caps, auto-detect and burn out PII, fill AcroForms with a
-                  private vault, and create Ctrl+F searchable OCR PDFs offline.
+                  Hit strict KB/MB portal limits, permanently rasterize redacted PII, fill AcroForms
+                  from a local vault, and run searchable offline OCR.
                 </p>
               </div>
-              <div>
-                <span className="font-display text-xs font-bold text-[#E5322D]">#3</span>
-                <h3 className="mt-1.5 font-display text-[15.5px] font-bold text-[#181920]">
-                  Always Free
+              <div className="bg-white p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">03</span>
+                  <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
+                    Runs in Airplane Mode
+                  </span>
+                </div>
+                <h3 className="mt-3 font-display text-[15.5px] font-bold text-[#181920]">
+                  Free &amp; Offline Ready
                 </h3>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-[#666B7A]">
-                  No signup, no hourly task limits, no watermarks, no banner ads. Install PDFno as
-                  an offline app and keep working even in airplane mode.
+                  No signup, no hourly task limits, no watermarks, and no banner ads. Install PDFno
+                  as a desktop or mobile PWA and work offline anytime.
                 </p>
               </div>
             </div>
@@ -724,15 +774,20 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                     </p>
                   </div>
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1F3F7] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => launchAudienceWorkflow(wf)}
+                    <a
+                      href={getWorkflowHref(wf)}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          launchAudienceWorkflow(wf);
+                        }
+                      }}
                       onFocus={() => onPrefetchTool?.(wf.toolId)}
                       className="pdfno-press inline-flex items-center gap-1 font-display text-xs font-bold text-[#181920] transition-colors hover:text-[#E5322D]"
                     >
                       <span>{wf.ctaLabel}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                    </button>
+                    </a>
                     <button
                       type="button"
                       onClick={() => copyWorkflowShareLink(wf)}

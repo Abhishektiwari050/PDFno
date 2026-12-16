@@ -11,7 +11,7 @@ export const TOOL_CHORD_SHORTCUTS: ToolChordShortcut[] = [
   { key: 'c', label: 'Compress PDF', toolId: 'compress-pdf' },
   { key: 's', label: 'Split PDF', toolId: 'split-pdf' },
   { key: 'e', label: 'Edit PDF', toolId: 'edit-pdf' },
-  { key: 'r', label: 'Smart PII Redact', toolId: 'redact-pdf' },
+  { key: 'r', label: 'Redact PDF', toolId: 'redact-pdf' },
   { key: 'f', label: 'Fill PDF Forms', toolId: 'fill-forms' },
   { key: 'o', label: 'Offline OCR PDF', toolId: 'ocr-pdf' },
   { key: 'l', label: 'Protect PDF', toolId: 'protect-pdf' },

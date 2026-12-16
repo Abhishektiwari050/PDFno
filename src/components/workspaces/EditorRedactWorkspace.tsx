@@ -975,7 +975,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                 <div className="flex items-center gap-2">
                   <ScanSearch className="h-4 w-4 shrink-0 text-[#E5322D]" />
                   <span className="font-display text-xs font-bold text-[#181920]">
-                    Smart PII Auto-Scanner
+                    PII Pattern Scanner
                   </span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#666B7A]">
@@ -997,7 +997,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     disabled={piiScanning}
                     className="shrink-0 rounded-lg bg-[#181920] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#33333B] disabled:opacity-50"
                   >
-                    {piiScanning ? 'Scanning...' : 'Auto-Scan PII'}
+                    {piiScanning ? 'Scanning...' : 'Scan for PII'}
                   </button>
                 </div>
 
@@ -1071,7 +1071,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
 
             {redactionCount > 0 && (
               <div className="rounded-xl border border-[#181920]/15 bg-[#F6F7FA] p-3.5 text-xs leading-relaxed text-[#181920]">
-                <strong className="font-display">True Burn-In Redaction Active:</strong>{' '}
+                <strong className="font-display">Permanent redaction:</strong>{' '}
                 {redactionCount} redaction zone{redactionCount === 1 ? '' : 's'} will be permanently
                 rasterized into pixels so hidden text cannot be selected or recovered.
               </div>

@@ -1,5 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Eye, EyeOff, FileText, Lock, Plus, Trash2, X } from 'lucide-react';
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  FileText,
+  Image as ImageIcon,
+  Lock,
+  Plus,
+  Stamp,
+  Trash2,
+  Type,
+  Upload,
+  X,
+} from 'lucide-react';
 import { runOfflineOcr } from '../../engines/imageAndOcr';
 import {
   addPageNumbersPdf,
@@ -18,6 +33,7 @@ import {
   textMarkdownHtmlToPdf,
   transformPdfColors,
   unlockPdfWithPassword,
+  WatermarkLayout,
 } from '../../engines/pdfCore';
 import { destroyPdfJsDocument, loadPdfJsDocument, renderPageToCanvas } from '../../engines/pdfRender';
 import {
@@ -27,6 +43,7 @@ import {
   generateSampleImage,
   generateSamplePdf,
   makeId,
+  parsePageRange,
 } from '../../engines/pdfUtils';
 import {
   LoadedFile,
@@ -69,7 +86,7 @@ Welcome to **PDFno** — free, ad-free, 100% browser-based document tools.
 - Works offline once installed as a PWA
 
 ### Next Steps
-Paste your own Markdown, HTML, or study notes here and click Export PDF!`;
+Paste your own Markdown, HTML, or study notes here and click Export PDF.`;
 
 const DEFAULT_CSV = `Region,Active Users,Avg Processing Speed,Server Cost
 North America,56400,104 ms,$0.00
@@ -95,12 +112,25 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
   const [targetSizeValue, setTargetSizeValue] = useState<number>(200);
   const [targetSizeUnit, setTargetSizeUnit] = useState<'KB' | 'MB'>('KB');
 
-  // Watermark
+  // Watermark (Text or Image Stamp + Placement + Rotation + Multi-Page Range)
+  const [wmMode, setWmMode] = useState<'text' | 'image'>('text');
   const [wmText, setWmText] = useState('CONFIDENTIAL');
-  const [wmLayout, setWmLayout] = useState<'diagonal' | 'tiled'>('diagonal');
-  const [wmOpacity, setWmOpacity] = useState(0.28);
+  const [wmLayout, setWmLayout] = useState<WatermarkLayout>('diagonal');
+  const [wmOpacity, setWmOpacity] = useState(0.32);
   const [wmFontSize, setWmFontSize] = useState(44);
   const [wmColor, setWmColor] = useState('#E5322D');
+  const [wmRotation, setWmRotation] = useState(35);
+  const [wmImageScale, setWmImageScale] = useState(34);
+  const [wmPageRangeMode, setWmPageRangeMode] = useState<'all' | 'first-only' | 'skip-first' | 'custom'>('all');
+  const [wmCustomRange, setWmCustomRange] = useState('1-3');
+  const [wmStamp, setWmStamp] = useState<{
+    bytes: Uint8Array;
+    mimeType: string;
+    name: string;
+    previewUrl: string;
+  } | null>(null);
+  const [previewPageNum, setPreviewPageNum] = useState(1);
+  const wmStampInputRef = useRef<HTMLInputElement>(null);
 
   // Page Numbers
   const [pnPosition, setPnPosition] = useState<'bottom-center' | 'bottom-right' | 'bottom-left' | 'top-right' | 'top-center'>('bottom-center');
@@ -178,14 +208,22 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
     return () => window.removeEventListener('keydown', onKey);
   }, [cameraOpen]);
 
-  // Keep activePreviewIdx clamped when files are removed
+  // Cleanup image stamp preview URL on unmount
+  useEffect(() => {
+    return () => {
+      if (wmStamp?.previewUrl) URL.revokeObjectURL(wmStamp.previewUrl);
+    };
+  }, [wmStamp?.previewUrl]);
+
+  // Keep activePreviewIdx clamped when files are removed & reset page preview
   useEffect(() => {
     if (activePreviewIdx >= files.length && files.length > 0) {
       setActivePreviewIdx(files.length - 1);
     }
+    setPreviewPageNum(1);
   }, [files.length, activePreviewIdx]);
 
-  // Render active file first-page preview when a PDF or image is loaded
+  // Render active file page preview when a PDF or image is loaded
   useEffect(() => {
     if (files.length === 0) {
       setPreviewUrl(null);
@@ -205,7 +243,8 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
       (async () => {
         try {
           const pdfDoc = await loadPdfJsDocument(active.bytes);
-          const { canvas } = await renderPageToCanvas(pdfDoc, 1, 1.15);
+          const safePage = Math.max(1, Math.min(previewPageNum, pdfDoc.numPages));
+          const { canvas } = await renderPageToCanvas(pdfDoc, safePage, 1.15);
           const url = canvas.toDataURL('image/jpeg', 0.88);
           canvas.width = 0;
           canvas.height = 0;
@@ -220,7 +259,90 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
     return () => {
       cancelled = true;
     };
-  }, [files, activePreviewIdx]);
+  }, [files, activePreviewIdx, previewPageNum]);
+
+  const handleSelectWatermarkStamp = async (rawFile: File | null) => {
+    if (!rawFile) return;
+    setError(null);
+    try {
+      const loaded = await fileToLoadedFile(rawFile);
+      if (loaded.kind !== 'image') {
+        throw new Error('Please choose a PNG, JPG, WebP, or SVG image for your watermark stamp.');
+      }
+      const nextUrl = URL.createObjectURL(new Blob([loaded.bytes.slice()], { type: loaded.mimeType }));
+      setWmStamp((prev) => {
+        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+        return {
+          bytes: loaded.bytes,
+          mimeType: loaded.mimeType,
+          name: loaded.name,
+          previewUrl: nextUrl,
+        };
+      });
+      setWmMode('image');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Unable to load image stamp.');
+    }
+  };
+
+  const handleLoadSampleStamp = async () => {
+    setError(null);
+    const size = 420;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    const cx = size / 2;
+    const cy = size / 2;
+
+    // Crisp transparent circular official stamp
+    ctx.strokeStyle = '#E5322D';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 178, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 158, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center banner box
+    ctx.fillStyle = 'rgba(229, 50, 45, 0.1)';
+    ctx.fillRect(36, cy - 42, size - 72, 84);
+    ctx.strokeStyle = '#E5322D';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(36, cy - 42, size - 72, 84);
+
+    ctx.fillStyle = '#E5322D';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 46px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('APPROVED', cx, cy - 2);
+
+    ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('VERIFIED LOCALLY', cx, cy - 92);
+    ctx.fillText('ZERO UPLOADS', cx, cy + 92);
+
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) return;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const nextUrl = URL.createObjectURL(blob);
+    setWmStamp((prev) => {
+      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+      return {
+        bytes,
+        mimeType: 'image/png',
+        name: 'Approved_Stamp.png',
+        previewUrl: nextUrl,
+      };
+    });
+    setWmMode('image');
+  };
 
   const handleSelectFiles = async (rawFiles: File[]) => {
     setError(null);
@@ -382,12 +504,23 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
       case 'extract-images':
         return extractEmbeddedImagesFromPdf(target, onProg, signal);
       case 'watermark-pdf':
+        if (wmMode === 'image' && !wmStamp) {
+          throw new Error('Upload a PNG, JPG, WebP, or SVG image stamp (or click Use Sample Stamp) first.');
+        }
         return addWatermarkPdf(target, {
+          mode: wmMode,
           text: wmText,
           opacity: wmOpacity,
           fontSize: wmFontSize,
           color: wmColor,
           layout: wmLayout,
+          rotation: wmRotation,
+          imageBytes: wmStamp?.bytes,
+          imageMimeType: wmStamp?.mimeType,
+          imageName: wmStamp?.name,
+          imageScalePercent: wmImageScale,
+          pageRangeMode: wmPageRangeMode,
+          customPageRange: wmCustomRange,
         });
       case 'page-numbers':
         return addPageNumbersPdf(target, {
@@ -897,6 +1030,33 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
             {/* Active File Live Preview Card */}
             {(() => {
               const activeFile = files[Math.min(activePreviewIdx, files.length - 1)];
+              const totalPages = Math.max(1, activeFile.pageCount || 1);
+              const safePreviewPage = Math.max(1, Math.min(previewPageNum, totalPages));
+
+              // Check if current preview page will be stamped under selected pageRangeMode
+              let isPreviewPageStamped = true;
+              if (tool.id === 'watermark-pdf') {
+                if (wmPageRangeMode === 'first-only') {
+                  isPreviewPageStamped = safePreviewPage === 1;
+                } else if (wmPageRangeMode === 'skip-first') {
+                  isPreviewPageStamped = totalPages === 1 || safePreviewPage > 1;
+                } else if (wmPageRangeMode === 'custom') {
+                  const matched = parsePageRange(wmCustomRange || `1-${totalPages}`, totalPages);
+                  isPreviewPageStamped = matched.includes(safePreviewPage - 1);
+                }
+              }
+
+              const placementBoxClass =
+                wmLayout === 'top-left'
+                  ? 'items-start justify-start p-5'
+                  : wmLayout === 'top-right'
+                    ? 'items-start justify-end p-5'
+                    : wmLayout === 'bottom-left'
+                      ? 'items-end justify-start p-5'
+                      : wmLayout === 'bottom-right'
+                        ? 'items-end justify-end p-5'
+                        : 'items-center justify-center p-4';
+
               return (
                 <div className="mx-auto w-full max-w-md rounded-2xl border border-[#ECEEF2] bg-white p-5 text-center shadow-xs">
                   <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-[#F6F7FA]">
@@ -920,47 +1080,112 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
                       <FileText className="h-14 w-14 text-[#E5322D]" />
                     )}
 
-                    {/* Live visual preview overlay for Watermark (Diagonal or Tiled Grid) */}
-                    {tool.id === 'watermark-pdf' && (
+                    {/* Live visual preview overlay for Watermark (Text or Image Stamp, Tiled or Positioned) */}
+                    {tool.id === 'watermark-pdf' && isPreviewPageStamped && (
                       wmLayout === 'tiled' ? (
                         <div
                           data-testid="watermark-tiled-preview"
                           className="pointer-events-none absolute inset-0 grid grid-cols-2 grid-rows-3 place-items-center overflow-hidden p-4"
                         >
-                          {Array.from({ length: 6 }).map((_, idx) => (
+                          {Array.from({ length: 6 }).map((_, idx) =>
+                            wmMode === 'image' && wmStamp ? (
+                              <img
+                                key={idx}
+                                src={wmStamp.previewUrl}
+                                alt=""
+                                className="select-none object-contain"
+                                style={{
+                                  width: `${Math.min(72, Math.max(26, wmImageScale * 1.4))}%`,
+                                  maxHeight: '72px',
+                                  opacity: wmOpacity,
+                                  transform: `rotate(${-wmRotation}deg)`,
+                                }}
+                              />
+                            ) : (
+                              <span
+                                key={idx}
+                                className="select-none whitespace-nowrap font-display font-extrabold tracking-wide"
+                                style={{
+                                  color: wmColor,
+                                  opacity: wmOpacity,
+                                  fontSize: `${Math.min(22, Math.max(10, wmFontSize * 0.36))}px`,
+                                  transform: `rotate(${-wmRotation}deg)`,
+                                }}
+                              >
+                                {wmMode === 'image' ? 'IMAGE STAMP' : wmText || 'CONFIDENTIAL'}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          data-testid="watermark-single-preview"
+                          className={`pointer-events-none absolute inset-0 flex overflow-hidden ${placementBoxClass}`}
+                        >
+                          {wmMode === 'image' && wmStamp ? (
+                            <img
+                              src={wmStamp.previewUrl}
+                              alt="Watermark stamp preview"
+                              className="select-none object-contain"
+                              style={{
+                                width: `${wmImageScale}%`,
+                                maxHeight: '75%',
+                                opacity: wmOpacity,
+                                transform: `rotate(${-wmRotation}deg)`,
+                              }}
+                            />
+                          ) : (
                             <span
-                              key={idx}
-                              className="select-none whitespace-nowrap font-display font-extrabold tracking-wide"
+                              className="select-none font-display font-extrabold tracking-wide"
                               style={{
                                 color: wmColor,
                                 opacity: wmOpacity,
-                                fontSize: `${Math.min(22, Math.max(10, wmFontSize * 0.36))}px`,
-                                transform: 'rotate(-32deg)',
+                                fontSize: `${Math.min(46, Math.max(12, wmFontSize * 0.62))}px`,
+                                transform: `rotate(${-wmRotation}deg)`,
                               }}
                             >
-                              {wmText || 'CONFIDENTIAL'}
+                              {wmMode === 'image' ? 'UPLOAD STAMP' : wmText || 'CONFIDENTIAL'}
                             </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-                          <span
-                            className="select-none font-display font-extrabold tracking-wide"
-                            style={{
-                              color: wmColor,
-                              opacity: wmOpacity,
-                              fontSize: `${Math.min(44, wmFontSize * 0.65)}px`,
-                              transform: 'rotate(-35deg)',
-                            }}
-                          >
-                            {wmText || 'CONFIDENTIAL'}
-                          </span>
+                          )}
                         </div>
                       )
                     )}
+
+                    {tool.id === 'watermark-pdf' && !isPreviewPageStamped && (
+                      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-[#181920]/80 px-2.5 py-1 text-[11px] font-semibold text-white">
+                        Page {safePreviewPage} skipped by page range
+                      </div>
+                    )}
                   </div>
 
-                  <p className="mt-4 truncate font-display text-sm font-bold text-[#181920]">
+                  {/* Multi-page preview stepper for Watermark PDF */}
+                  {tool.id === 'watermark-pdf' && totalPages > 1 && (
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safePreviewPage <= 1}
+                        onClick={() => setPreviewPageNum((p) => Math.max(1, p - 1))}
+                        aria-label="Previous preview page"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#ECEEF2] bg-white text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D] disabled:opacity-35"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="font-mono text-[11px] font-semibold text-[#525665] tabular-nums">
+                        Page {safePreviewPage} / {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safePreviewPage >= totalPages}
+                        onClick={() => setPreviewPageNum((p) => Math.min(totalPages, p + 1))}
+                        aria-label="Next preview page"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#ECEEF2] bg-white text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D] disabled:opacity-35"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="mt-3 truncate font-display text-sm font-bold text-[#181920]">
                     {activeFile.name}
                   </p>
                   <p className="mt-1 font-mono text-xs text-[#666B7A] tabular-nums">
@@ -1130,72 +1355,282 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
               </div>
             )}
 
-            {/* WATERMARK */}
+            {/* WATERMARK (Custom Text or Image Stamp + Placement + Rotation + Multi-Page Range) */}
             {tool.id === 'watermark-pdf' && (
-              <>
-                <div>
-                  <label className="block text-xs font-semibold text-[#33333B]">Watermark text</label>
-                  <input
-                    type="text"
-                    value={wmText}
-                    onChange={(e) => setWmText(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-sm"
-                  />
-                </div>
+              <div className="space-y-4">
+                {/* Text vs Image Stamp Mode Toggle */}
                 <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#F6F7FA] p-1">
-                  {(['diagonal', 'tiled'] as const).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => setWmLayout(l)}
-                      className={`rounded-md py-1.5 text-xs font-semibold capitalize ${
-                        wmLayout === l ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
-                      }`}
-                    >
-                      {l}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    data-testid="watermark-mode-text"
+                    onClick={() => setWmMode('text')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
+                      wmMode === 'text' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A] hover:text-[#181920]'
+                    }`}
+                  >
+                    <Type className="h-3.5 w-3.5" />
+                    Text Stamp
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="watermark-mode-image"
+                    onClick={() => setWmMode('image')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
+                      wmMode === 'image' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A] hover:text-[#181920]'
+                    }`}
+                  >
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    Image Stamp
+                  </button>
                 </div>
-                <div>
-                  <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-[#33333B]">Opacity</span>
-                    <span className="font-mono text-[#E5322D] tabular-nums">{Math.round(wmOpacity * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={10}
-                    max={80}
-                    value={Math.round(wmOpacity * 100)}
-                    onChange={(e) => setWmOpacity(Number(e.target.value) / 100)}
-                    className="mt-1 w-full accent-[#E5322D]"
-                  />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-[#33333B]">Font size</span>
-                    <span className="font-mono text-[#E5322D] tabular-nums">{wmFontSize} pt</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={18}
-                    max={84}
-                    value={wmFontSize}
-                    onChange={(e) => setWmFontSize(Number(e.target.value))}
-                    className="mt-1 w-full accent-[#E5322D]"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  {['#E5322D', '#181920', '#2563EB', '#64748B'].map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setWmColor(c)}
-                      className={`h-7 w-7 rounded-full border-2 ${wmColor === c ? 'scale-110 border-[#181920]' : 'border-white'}`}
-                      style={{ backgroundColor: c }}
+
+                {wmMode === 'text' ? (
+                  <>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#33333B]">Watermark text</label>
+                      <input
+                        type="text"
+                        data-testid="watermark-text-input"
+                        value={wmText}
+                        onChange={(e) => setWmText(e.target.value)}
+                        placeholder="e.g. CONFIDENTIAL, DRAFT, DO NOT COPY"
+                        className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-sm text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                      />
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {['CONFIDENTIAL', 'DRAFT', 'INTERNAL ONLY', 'APPROVED'].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setWmText(preset)}
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                              wmText === preset
+                                ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
+                                : 'border-[#ECEEF2] text-[#666B7A] hover:border-[#CBD5E1] hover:text-[#181920]'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold text-[#33333B]">Font size</span>
+                        <span className="font-mono text-[#E5322D] tabular-nums">{wmFontSize} pt</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={14}
+                        max={96}
+                        value={wmFontSize}
+                        onChange={(e) => setWmFontSize(Number(e.target.value))}
+                        className="mt-1 w-full accent-[#E5322D]"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#33333B]">Color</span>
+                      <div className="flex items-center gap-2">
+                        {['#E5322D', '#181920', '#2563EB', '#059669', '#64748B'].map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            aria-label={`Color ${c}`}
+                            onClick={() => setWmColor(c)}
+                            className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                              wmColor.toLowerCase() === c.toLowerCase() ? 'scale-110 border-[#181920]' : 'border-white shadow-xs'
+                            }`}
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                        <label
+                          title="Custom color"
+                          className="relative flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#D4D7DF] bg-white text-[10px] font-bold text-[#525665]"
+                        >
+                          +
+                          <input
+                            type="color"
+                            value={wmColor}
+                            onChange={(e) => setWmColor(e.target.value)}
+                            className="absolute inset-0 cursor-pointer opacity-0"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <input
+                      ref={wmStampInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg"
+                      className="hidden"
+                      onChange={(e) => {
+                        void handleSelectWatermarkStamp(e.target.files?.[0] || null);
+                        e.target.value = '';
+                      }}
                     />
-                  ))}
+
+                    {wmStamp ? (
+                      <div className="flex items-center gap-3 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-2.5">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ECEEF2] bg-white p-1">
+                          <img
+                            src={wmStamp.previewUrl}
+                            alt={wmStamp.name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-[#181920]">{wmStamp.name}</p>
+                          <p className="font-mono text-[10px] text-[#666B7A] tabular-nums">
+                            {formatBytes(wmStamp.bytes.byteLength)} · Local stamp ready
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => wmStampInputRef.current?.click()}
+                          className="rounded-md border border-[#ECEEF2] bg-white px-2 py-1 text-[11px] font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D]"
+                        >
+                          Change
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          data-testid="upload-watermark-stamp"
+                          onClick={() => wmStampInputRef.current?.click()}
+                          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#D9DDE6] bg-[#FAFBFD] px-4 py-4 text-center transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5]/40"
+                        >
+                          <Upload className="h-4 w-4 text-[#E5322D]" />
+                          <span className="text-xs font-bold text-[#181920]">
+                            Upload Logo or Image Stamp
+                          </span>
+                          <span className="text-[11px] text-[#666B7A]">
+                            PNG (transparent), JPG, WebP, or SVG
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="use-sample-stamp"
+                          onClick={() => void handleLoadSampleStamp()}
+                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D]"
+                        >
+                          <Stamp className="h-3.5 w-3.5 text-[#E5322D]" />
+                          Try Sample &ldquo;APPROVED&rdquo; Stamp
+                        </button>
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="flex justify-between text-xs">
+                        <span className="font-semibold text-[#33333B]">Stamp width</span>
+                        <span className="font-mono text-[#E5322D] tabular-nums">{wmImageScale}% of page</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={10}
+                        max={85}
+                        value={wmImageScale}
+                        onChange={(e) => setWmImageScale(Number(e.target.value))}
+                        className="mt-1 w-full accent-[#E5322D]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Placement Grid */}
+                <div>
+                  <label className="block text-xs font-semibold text-[#33333B]">Placement</label>
+                  <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'diagonal', label: 'Diagonal', angle: 35 },
+                        { id: 'tiled', label: 'Tiled Grid', angle: 30 },
+                        { id: 'center', label: 'Center', angle: 0 },
+                        { id: 'top-left', label: 'Top Left', angle: 0 },
+                        { id: 'top-right', label: 'Top Right', angle: 0 },
+                        { id: 'bottom-left', label: 'Bottom Left', angle: 0 },
+                        { id: 'bottom-right', label: 'Bottom Right', angle: 0 },
+                      ] as const
+                    ).map((pos) => (
+                      <button
+                        key={pos.id}
+                        type="button"
+                        onClick={() => {
+                          setWmLayout(pos.id);
+                          setWmRotation(pos.angle);
+                        }}
+                        className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                          wmLayout === pos.id
+                            ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
+                            : 'border-[#ECEEF2] text-[#525665] hover:border-[#CBD5E1] hover:text-[#181920]'
+                        }`}
+                      >
+                        {pos.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </>
+
+                {/* Opacity & Rotation */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold text-[#33333B]">Opacity</span>
+                      <span className="font-mono text-[#E5322D] tabular-nums">{Math.round(wmOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={100}
+                      value={Math.round(wmOpacity * 100)}
+                      onChange={(e) => setWmOpacity(Number(e.target.value) / 100)}
+                      className="mt-1 w-full accent-[#E5322D]"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold text-[#33333B]">Angle</span>
+                      <span className="font-mono text-[#E5322D] tabular-nums">{wmRotation}°</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-90}
+                      max={90}
+                      step={5}
+                      value={wmRotation}
+                      onChange={(e) => setWmRotation(Number(e.target.value))}
+                      className="mt-1 w-full accent-[#E5322D]"
+                    />
+                  </div>
+                </div>
+
+                {/* Target Pages Selector */}
+                <div>
+                  <label className="block text-xs font-semibold text-[#33333B]">Apply to pages</label>
+                  <select
+                    value={wmPageRangeMode}
+                    onChange={(e) => setWmPageRangeMode(e.target.value as typeof wmPageRangeMode)}
+                    className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] bg-white px-3 py-2 text-xs font-medium text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                  >
+                    <option value="all">All pages</option>
+                    <option value="skip-first">All except cover page (pages 2–end)</option>
+                    <option value="first-only">First page only</option>
+                    <option value="custom">Custom page range...</option>
+                  </select>
+                  {wmPageRangeMode === 'custom' && (
+                    <input
+                      type="text"
+                      value={wmCustomRange}
+                      onChange={(e) => setWmCustomRange(e.target.value)}
+                      placeholder="e.g. 1-3, 5, 8-10"
+                      className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-1.5 font-mono text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                    />
+                  )}
+                </div>
+              </div>
             )}
 
             {/* PAGE NUMBERS */}
@@ -1587,7 +2022,7 @@ export const OptimizePrintConvertWorkspace: React.FC<OptimizePrintConvertWorkspa
                     className="mt-0.5 accent-[#E5322D]"
                   />
                   <span>
-                    <strong className="font-semibold text-[#181920]">Magic Scan Filter:</strong>{' '}
+                    <strong className="font-semibold text-[#181920]">Document Scan Filter:</strong>{' '}
                     Whitens shadowed paper backgrounds &amp; deepens text ink.
                   </span>
                 </label>

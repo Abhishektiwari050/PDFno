@@ -134,6 +134,10 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
     `[PDFno ${typeLabel}] ${toolLabel}`
   )}&body=${encodeURIComponent(buildReportText())}`;
 
+  const githubIssueHref = `${PROJECT_INFO.githubIssuesUrl}?title=${encodeURIComponent(
+    `[${typeLabel}] ${toolLabel}`
+  )}&body=${encodeURIComponent(buildReportText())}`;
+
   return (
     <div
       role="dialog"
@@ -275,16 +279,16 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
 
               <section>
                 <h3 className="font-display text-sm font-bold text-[#181920]">
-                  2. Local Browser Storage Only
+                  2. Lightweight First-Party Cookies &amp; Local Storage
                 </h3>
                 <p className="mt-1">
-                  To save you clicks, PDFno stores only lightweight preferences in your browser&apos;s{' '}
+                  PDFno uses minimal first-party cookies (<code className="rounded bg-[#F3F4F8] px-1 py-0.5 font-mono text-xs">pdfno_consent</code>,{' '}
+                  <code className="rounded bg-[#F3F4F8] px-1 py-0.5 font-mono text-xs">pdfno_sid</code>, and{' '}
+                  <code className="rounded bg-[#F3F4F8] px-1 py-0.5 font-mono text-xs">pdfno_visits</code>) only to remember your cookie choice and—if you opt in—measure anonymous tool usage and journey steps (such as which tools are opened and completed). Filenames, document contents, and personal details are never recorded. Browser{' '}
                   <code className="rounded bg-[#F3F4F8] px-1 py-0.5 font-mono text-xs">
                     localStorage
-                  </code>
-                  : your recently used tool shortcuts, search history, custom batch recipes, and any
-                  optional fields you choose to save in the Form Autofill Vault. None of this data
-                  is transmitted over the network, and you can clear it anytime in one click.
+                  </code>{' '}
+                  stores your recent tools, custom batch recipes, and optional Form Autofill Vault locally on your device, and you can inspect or clear everything anytime via <strong>Cookies &amp; Insights</strong> in the footer.
                 </p>
               </section>
 
@@ -304,22 +308,22 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   4. Open-Source Transparency &amp; Contact
                 </h3>
                 <p className="mt-1">
-                  PDFno does not require registration, does not display third-party ads, and does
-                  not set tracking cookies. Questions or security reports can be sent directly to{' '}
+                  PDFno does not require registration, does not display third-party ads, and never
+                  loads heavy ad-tech or cross-site tracking scripts. Questions or security reports can be sent directly to{' '}
                   <a
                     href={`mailto:${PROJECT_INFO.contactEmail}`}
                     className="font-semibold text-[#E5322D] hover:underline"
                   >
                     {PROJECT_INFO.contactEmail}
                   </a>{' '}
-                  or via GitHub (
+                  or via the GitHub repository (
                   <a
-                    href={PROJECT_INFO.githubProfileUrl}
+                    href={PROJECT_INFO.githubRepoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-semibold text-[#E5322D] hover:underline"
                   >
-                    @{PROJECT_INFO.githubUsername}
+                    github.com/{PROJECT_INFO.githubUsername}/pdfno
                   </a>
                   ).
                 </p>
@@ -336,12 +340,12 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                 <p className="mt-1">
                   PDFno is open-source software maintained by {PROJECT_INFO.maintainerName} (
                   <a
-                    href={PROJECT_INFO.githubProfileUrl}
+                    href={PROJECT_INFO.githubRepoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-semibold text-[#E5322D] hover:underline"
                   >
-                    github.com/{PROJECT_INFO.githubUsername}
+                    github.com/{PROJECT_INFO.githubUsername}/pdfno
                   </a>
                   ). You are free to use, study, self-host, modify, and share PDFno for personal,
                   academic, and commercial workflows without attribution or watermarks under the MIT
@@ -388,30 +392,27 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
             <div className="space-y-4">
               {/* Direct Open-Source Maintainer & Contact Card */}
               <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <div className="font-display text-xs font-extrabold text-[#181920]">
-                      Open Source Project · Maintained by {PROJECT_INFO.maintainerName}
+                      Open Source ({PROJECT_INFO.license} License) · Maintained by {PROJECT_INFO.maintainerName}
                     </div>
                     <p className="mt-0.5 text-xs text-[#666B7A]">
                       Open for feedback, bug reports, feature ideas, and open-source contributions.
                     </p>
                   </div>
-                  <span className="rounded-md border border-[#E5E8EF] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-[#373A46]">
-                    {PROJECT_INFO.license} License
-                  </span>
                 </div>
 
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <a
-                    href={PROJECT_INFO.githubProfileUrl}
+                    href={PROJECT_INFO.githubRepoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="contact-github-link"
                     className="flex items-center gap-2 rounded-lg border border-[#E5E8EF] bg-white px-3 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
                   >
                     <Code2 className="h-3.5 w-3.5 shrink-0 text-[#E5322D]" />
-                    <span className="truncate">@{PROJECT_INFO.githubUsername}</span>
+                    <span className="truncate">{PROJECT_INFO.githubUsername}/pdfno</span>
                     <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-[#8A909E]" />
                   </a>
 
@@ -512,13 +513,13 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   Email Abhishek
                 </a>
                 <a
-                  href={PROJECT_INFO.githubProfileUrl}
+                  href={githubIssueHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="pdfno-press inline-flex items-center gap-2 rounded-xl border border-[#181920] bg-[#181920] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2B2D38]"
                 >
                   <Code2 className="h-3.5 w-3.5" />
-                  Open GitHub (@{PROJECT_INFO.githubUsername})
+                  Open GitHub Issue
                 </a>
                 <button
                   type="button"

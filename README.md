@@ -34,15 +34,15 @@ Most online PDF websites upload your contracts, bank statements, medical forms, 
 
 ## Screenshots & Demos
 
-| 38 Browser-Local PDF & Image Tools | True Burn-In PII Auto-Redaction |
+| 38 Browser-Local PDF & Image Tools | 1-Click Batch Pipelines (Students & Teams) |
 | :---: | :---: |
-| ![PDFno Homepage — 38 Browser-Local Tools](./docs/screenshots/01-home-hub.jpg) | ![PDFno True Redact PDF with Auto-Scan PII](./docs/screenshots/02-true-redact.jpg) |
-| *Zero-upload hub with instant `⌘K` search, category filters, and 1-click student/business workflows* | *Auto-detect emails, phones & IDs, then permanently rasterize out hidden text* |
+| ![PDFno Homepage — 38 Browser-Local PDF & Image Tools](./docs/screenshots/01-home-hub.jpg) | ![PDFno Batch Pipelines — Invert, 2-Up Handout, Page Numbers & Compress](./docs/screenshots/04-batch-pipeline.jpg) |
+| *Zero-upload hub with instant `Ctrl+K` search, category filters, and mega-menu navigation* | *Chain Invert Dark Slides → 2-Up Handout → Page Numbers → Compress into shareable 1-click links* |
 
-| Exact-Target Compression & Inline Rename | 1-Click Student & Team Batch Pipelines |
+| True Burn-In PII Auto-Redaction | Exact-Target PDF Compression & Bulk Mode |
 | :---: | :---: |
-| ![PDFno Compress Result with Inline Rename & Zero-Upload Proof](./docs/screenshots/03-compress-result.jpg) | ![PDFno Batch Pipelines — Dark Slides to Printable 2-Up Handout](./docs/screenshots/04-batch-pipeline.jpg) |
-| *Smart output naming, inline rename, ZIP batching, and verified `0 Bytes Uploaded`* | *Chain Dark-Slide Invert → 2-Up Handout → Compress ≤ 2 MB in one click* |
+| ![PDFno True Redact PDF Workspace](./docs/screenshots/02-true-redact.jpg) | ![PDFno Compress PDF Workspace](./docs/screenshots/03-compress-result.jpg) |
+| *Auto-scan emails, phones, SSNs, or custom words and permanently rasterize redacted pages* | *Binary-search exact KB/MB portal limits or process multiple PDFs in Bulk Mode — `0 B uploaded`* |
 
 > **Want looping GIF demos too?** Whenever you record short clips, run `./scripts/to-gif.sh` (see [`docs/demos/README.md`](./docs/demos/README.md)) and drop them into `docs/demos/` to swap any screenshot above for an animated walkthrough.
 
@@ -75,7 +75,7 @@ Every tool supports direct deep-linking via `#tool-id` (for bookmarking or shari
 | **Protect PDF** | `#protect-pdf` | 128-bit password encryption + print/copy/edit restrictions (Web Worker) |
 | **Unlock PDF** | `#unlock-pdf` | Remove password protection & restrictions locally |
 | **True Redact PDF** | `#redact-pdf` | Auto-scan PII (SSN/email/phone/keywords) & permanently rasterize out text |
-| **Watermark PDF** | `#watermark-pdf` | Stamp diagonal or tiled text watermarks |
+| **Watermark PDF** | `#watermark-pdf` | Overlay custom text or PNG/JPG/SVG image stamps across multi-page PDFs |
 | **Metadata Scrubber** | `#scrub-metadata` | Audit & wipe hidden Author, Creator, Producer, and timestamp metadata |
 | **Flatten & Repair** | `#flatten-repair` | Lock form/annotation layers & rebuild broken PDFs |
 | **N-Up Handout Maker** | `#nup-handout` | Combine 2 or 4 pages per sheet or create saddle-stitch booklets |
