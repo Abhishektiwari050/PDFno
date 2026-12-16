@@ -370,7 +370,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
   const pageOverlays = overlays.filter((o) => o.pageIndex === currentPage);
 
   return (
-    <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+    <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
       <ProgressBarCard progress={progress} />
       <input
         ref={addMoreRef}
@@ -394,8 +394,8 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
         />
         {/* Bulk Forms Queue Bar */}
         <div className="mb-3 w-full max-w-3xl rounded-xl border border-[#ECEEF2] bg-white px-4 py-2.5 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-display text-xs font-bold text-[#181920]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[#181920]">
               {files.length > 1
                 ? `Bulk Forms Queue (${files.length} Forms → Auto-Fill ZIP)`
                 : `Active Form: ${file.name}`}
@@ -403,10 +403,11 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => addMoreRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add More Forms (Bulk)
+              <span className="sm:hidden">Add Forms</span>
+              <span className="hidden sm:inline">Add More Forms (Bulk)</span>
             </button>
           </div>
           {files.length > 1 && (
@@ -418,7 +419,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                     setActiveFileIdx(idx);
                     setCurrentPage(0);
                   }}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs ${
+                  className={`flex min-h-[38px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs sm:min-h-0 ${
                     idx === Math.min(activeFileIdx, files.length - 1)
                       ? 'border-[#E5322D] bg-[#FFF5F5] font-semibold text-[#181920]'
                       : 'border-[#ECEEF2] bg-[#FAFBFD] text-[#666B7A]'
@@ -434,7 +435,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                       e.stopPropagation();
                       setFiles((prev) => prev.filter((x) => x.id !== f.id));
                     }}
-                    className="hover:text-[#E5322D]"
+                    className="p-1 hover:text-[#E5322D] sm:p-0"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -446,7 +447,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
 
         <div className="mb-4 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECEEF2] bg-white px-4 py-2.5 shadow-xs">
           <div className="flex items-center gap-2 text-xs text-[#33333B]">
-            <ClipboardCheck className="h-4 w-4 text-[#E5322D]" />
+            <ClipboardCheck className="h-4 w-4 shrink-0 text-[#E5322D]" />
             <span className="font-semibold">
               {fields.length > 0
                 ? `${fields.length} interactive AcroForm fields detected`
@@ -461,7 +462,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                   type="button"
                   disabled={currentPage === 0}
                   onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-                  className="rounded-md border border-[#ECEEF2] px-2 py-1 font-semibold disabled:opacity-40"
+                  className="min-h-[38px] rounded-md border border-[#ECEEF2] px-2.5 py-1 font-semibold disabled:opacity-40 sm:min-h-0 sm:px-2"
                 >
                   Prev
                 </button>
@@ -472,7 +473,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                   type="button"
                   disabled={currentPage >= pageCount - 1}
                   onClick={() => setCurrentPage((p) => Math.min(pageCount - 1, p + 1))}
-                  className="rounded-md border border-[#ECEEF2] px-2 py-1 font-semibold disabled:opacity-40"
+                  className="min-h-[38px] rounded-md border border-[#ECEEF2] px-2.5 py-1 font-semibold disabled:opacity-40 sm:min-h-0 sm:px-2"
                 >
                   Next
                 </button>
@@ -482,18 +483,18 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
         </div>
 
         {/* Click-to-place snippet bar for flat PDFs */}
-        <div className="mb-4 flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2 text-xs">
+        <div className="mb-4 flex min-h-[44px] w-full max-w-3xl flex-wrap items-center gap-2 rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2 text-xs sm:min-h-0">
           <Type className="h-3.5 w-3.5 shrink-0 text-[#E5322D]" />
           <input
             type="text"
             value={stampText}
             onChange={(e) => setStampText(e.target.value)}
             placeholder="Click-to-place text on flat PDF (or pick from Vault)..."
-            className="min-w-[180px] flex-1 bg-transparent text-xs text-[#181920] focus:outline-none"
+            className="min-w-[180px] flex-1 bg-transparent text-base text-[#181920] focus:outline-none sm:text-xs"
           />
           {stampText && (
             <span className="text-[11px] font-semibold text-[#E5322D]">
-              Click anywhere on page to place
+              Tap anywhere on page to place
             </span>
           )}
         </div>
@@ -537,7 +538,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
       </div>
 
       {/* Right Form Fields & Local Autofill Vault Sidebar */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[390px] lg:border-l lg:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[390px] lg:border-l lg:border-t-0 lg:pb-6">
         <div>
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-extrabold text-[#181920]">Fill PDF Forms</h2>
@@ -552,7 +553,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
             <button
               type="button"
               onClick={handleAutofillFromVault}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E5322D]/30 bg-[#FFF5F5] px-4 py-2.5 font-display text-xs font-bold text-[#E5322D] transition-all hover:bg-[#FEE2E2]"
+              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#E5322D]/30 bg-[#FFF5F5] px-4 py-2.5 font-display text-xs font-bold text-[#E5322D] transition-all hover:bg-[#FEE2E2] sm:min-h-0"
             >
               <Check className="h-4 w-4" />
               Auto-Fill Matching Fields from My Vault
@@ -564,7 +565,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setSidebarTab('fields')}
-              className={`rounded-md py-1.5 text-xs font-semibold transition-all ${
+              className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold transition-all sm:min-h-0 ${
                 sidebarTab === 'fields'
                   ? 'bg-white text-[#E5322D] shadow-xs'
                   : 'text-[#666B7A] hover:text-[#181920]'
@@ -575,7 +576,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setSidebarTab('vault')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-all sm:min-h-0 ${
                 sidebarTab === 'vault'
                   ? 'bg-white text-[#E5322D] shadow-xs'
                   : 'text-[#666B7A] hover:text-[#181920]'
@@ -600,7 +601,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
           )}
 
           {sidebarTab === 'fields' ? (
-            <div className="mt-4 max-h-[46vh] space-y-3 overflow-y-auto pr-1">
+            <div className="mt-4 space-y-3 lg:max-h-[46vh] lg:overflow-y-auto lg:pr-1">
               {fields.length === 0 ? (
                 <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-4 text-xs leading-relaxed text-[#666B7A]">
                   This PDF has no embedded AcroForm fields. Switch to{' '}
@@ -611,7 +612,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                 fields.map((f) => (
                   <div key={f.name}>
                     {f.type === 'checkbox' ? (
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-3 py-2 text-xs font-medium text-[#181920]">
+                      <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-3 py-2 text-xs font-medium text-[#181920] sm:min-h-0">
                         <input
                           type="checkbox"
                           checked={Boolean(values[f.name])}
@@ -619,7 +620,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                           onChange={(e) =>
                             setValues((prev) => ({ ...prev, [f.name]: e.target.checked }))
                           }
-                          className="accent-[#E5322D]"
+                          className="h-4 w-4 accent-[#E5322D] sm:h-3.5 sm:w-3.5"
                         />
                         <span>{f.name}</span>
                       </label>
@@ -634,7 +635,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                           onChange={(e) =>
                             setValues((prev) => ({ ...prev, [f.name]: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#ECEEF2] bg-white px-3 py-2 text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                          className="mt-1 min-h-[42px] w-full rounded-lg border border-[#ECEEF2] bg-white px-3 py-2 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:text-xs"
                         >
                           <option value="">Select...</option>
                           {(f.options || []).map((opt) => (
@@ -656,7 +657,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                           onChange={(e) =>
                             setValues((prev) => ({ ...prev, [f.name]: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-1.5 text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:py-1.5 sm:text-xs"
                         />
                       </>
                     ) : (
@@ -671,7 +672,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                           onChange={(e) =>
                             setValues((prev) => ({ ...prev, [f.name]: e.target.value }))
                           }
-                          className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-1.5 text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                          className="mt-1 min-h-[42px] w-full rounded-lg border border-[#ECEEF2] px-3 py-1.5 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:text-xs"
                         />
                       </>
                     )}
@@ -680,7 +681,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
               )}
             </div>
           ) : (
-            <div className="mt-4 max-h-[46vh] space-y-2.5 overflow-y-auto pr-1">
+            <div className="mt-4 space-y-2.5 lg:max-h-[46vh] lg:overflow-y-auto lg:pr-1">
               <p className="text-[11px] leading-relaxed text-[#666B7A]">
                 Stored strictly in your browser&apos;s local storage — zero cloud sync. Click{' '}
                 <strong className="text-[#181920]">Stamp</strong> on any field to place it on a flat
@@ -703,7 +704,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setStampText(vault[item.k])}
-                      className="text-[10px] font-bold text-[#E5322D] hover:underline"
+                      className="py-1 text-[11px] font-bold text-[#E5322D] hover:underline sm:py-0 sm:text-[10px]"
                     >
                       Use as stamp
                     </button>
@@ -712,7 +713,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                     type="text"
                     value={vault[item.k]}
                     onChange={(e) => setVault((prev) => ({ ...prev, [item.k]: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                    className="mt-1 min-h-[42px] w-full rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:text-xs"
                   />
                 </div>
               ))}
@@ -720,7 +721,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveVault}
-                  className="flex-1 rounded-lg bg-[#181920] py-2 text-xs font-bold text-white hover:bg-[#33333B]"
+                  className="min-h-[44px] flex-1 rounded-lg bg-[#181920] py-2 text-xs font-bold text-white hover:bg-[#33333B] sm:min-h-0"
                 >
                   Save Local Vault
                 </button>
@@ -741,7 +742,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
                     setNotice('Cleared local autofill vault.');
                   }}
                   aria-label="Clear vault"
-                  className="inline-flex items-center justify-center rounded-lg border border-[#ECEEF2] px-3 py-2 text-xs text-[#666B7A] hover:border-[#E5322D] hover:text-[#E5322D]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#ECEEF2] px-3 py-2 text-xs text-[#666B7A] hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0 sm:min-w-0"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -754,7 +755,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
               type="checkbox"
               checked={flattenForm}
               onChange={(e) => setFlattenForm(e.target.checked)}
-              className="mt-0.5 accent-[#E5322D]"
+              className="mt-0.5 h-4 w-4 accent-[#E5322D] sm:h-3.5 sm:w-3.5"
             />
             <span>
               <strong className="font-semibold text-[#181920]">Lock &amp; Flatten Answers:</strong>{' '}
@@ -764,15 +765,7 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
           </label>
         </div>
 
-        <div className="mt-6 space-y-2.5">
-          <PrimaryActionButton
-            label={
-              files.length > 1
-                ? `Bulk Auto-Fill All ${files.length} Forms (ZIP)`
-                : 'Save Filled PDF'
-            }
-            onClick={handleExport}
-          />
+        <div className="mt-5 flex flex-col gap-2.5 lg:mt-6">
           <button
             type="button"
             onClick={() => {
@@ -781,10 +774,20 @@ export const FormFillerWorkspace: React.FC<FormFillerWorkspaceProps> = ({
               setFields([]);
               setOverlays([]);
             }}
-            className="w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920]"
+            className="order-1 min-h-[42px] w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920] lg:order-2 sm:min-h-0"
           >
             Choose different PDF{files.length > 1 ? 's' : ''}
           </button>
+          <div className="sticky bottom-0 z-20 order-2 -mx-4 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:order-1 lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+            <PrimaryActionButton
+              label={
+                files.length > 1
+                  ? `Bulk Auto-Fill All ${files.length} Forms (ZIP)`
+                  : 'Save Filled PDF'
+              }
+              onClick={handleExport}
+            />
+          </div>
         </div>
       </aside>
     </div>

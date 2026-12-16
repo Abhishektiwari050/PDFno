@@ -107,7 +107,7 @@ export const BatchExportTray: React.FC = () => {
       {items.length > 0 && !drawerOpen && (
         <div
           data-testid="floating-zip-tray"
-          className="animate-pdfno-modal fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-xl border border-[#E5E8EF] bg-white p-1.5 pl-3.5 shadow-[0_14px_34px_-12px_rgba(24,25,32,0.25)]"
+          className="animate-pdfno-sheet mb-safe fixed bottom-3 left-3 right-3 z-40 flex items-center justify-between gap-2 rounded-xl border border-[#E5E8EF] bg-white p-1.5 pl-3.5 shadow-[0_14px_34px_-12px_rgba(24,25,32,0.25)] sm:bottom-4 sm:left-auto sm:right-4 sm:justify-start"
         >
           <button
             type="button"
@@ -116,7 +116,7 @@ export const BatchExportTray: React.FC = () => {
               setOutcome(null);
               setDrawerOpen(true);
             }}
-            className="flex items-center gap-2.5 text-left"
+            className="flex min-h-[44px] items-center gap-2.5 text-left sm:min-h-0"
           >
             <FileArchive className="h-4 w-4 shrink-0 text-[#E5322D]" />
             <div className="leading-tight">
@@ -135,7 +135,7 @@ export const BatchExportTray: React.FC = () => {
               setOutcome(null);
               setDrawerOpen(true);
             }}
-            className="pdfno-press ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#CC2621]"
+            className="pdfno-press ml-1 inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#CC2621] sm:min-h-0 sm:px-3"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export ZIP</span>
@@ -143,10 +143,10 @@ export const BatchExportTray: React.FC = () => {
         </div>
       )}
 
-      {/* Slide-Over Batch ZIP Export Drawer */}
+      {/* Mobile Bottom Sheet / Desktop Slide-Over Batch ZIP Export Drawer */}
       {drawerOpen && (
         <div
-          className="animate-pdfno-backdrop fixed inset-0 z-50 flex justify-end bg-[#181920]/45 backdrop-blur-[2px]"
+          className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-end bg-[#181920]/45 backdrop-blur-[2px] sm:items-stretch"
           onClick={() => setDrawerOpen(false)}
         >
           <div
@@ -169,26 +169,27 @@ export const BatchExportTray: React.FC = () => {
               const list = Array.from(e.dataTransfer.files);
               handleLocalAdd(list);
             }}
-            className="animate-pdfno-modal flex h-full w-full max-w-lg flex-col border-l border-[#ECEEF2] bg-white shadow-2xl"
+            className="animate-pdfno-sheet-drawer flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl border-t border-[#ECEEF2] bg-white shadow-2xl sm:h-full sm:max-h-none sm:rounded-none sm:border-l sm:border-t-0"
           >
+            <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-[#ECEEF2] px-5 py-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1F1] text-[#E5322D]">
+            <div className="flex items-center justify-between gap-2.5 border-b border-[#ECEEF2] px-4 pb-3.5 pt-3 sm:px-5 sm:py-4">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1F1] text-[#E5322D]">
                   <FileArchive className="h-4 w-4" />
                 </div>
-                <div>
-                  <h2 className="font-display text-base font-extrabold text-[#181920]">
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-base font-extrabold text-[#181920]">
                     Batch ZIP Export
                   </h2>
-                  <p className="font-mono text-xs text-[#666B7A] tabular-nums">
+                  <p className="truncate font-mono text-xs text-[#666B7A] tabular-nums">
                     {selectedItems.length} of {items.length} selected ·{' '}
                     {formatBytes(selectedTotalBytes)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -205,7 +206,7 @@ export const BatchExportTray: React.FC = () => {
                   type="button"
                   data-testid="zip-tray-add-files-btn"
                   onClick={() => fileInputRef.current?.click()}
-                  className="pdfno-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-semibold text-[#373A46] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                  className="pdfno-press inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 text-xs font-semibold text-[#373A46] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D] sm:h-auto sm:py-1.5"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" />
                   <span>Add files</span>
@@ -214,7 +215,7 @@ export const BatchExportTray: React.FC = () => {
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Close Batch ZIP Export"
-                  className="pdfno-press rounded-lg p-1.5 text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920]"
+                  className="pdfno-press flex h-10 w-10 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920] sm:h-8 sm:w-8"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -223,13 +224,13 @@ export const BatchExportTray: React.FC = () => {
 
             {/* Bulk Selection Controls */}
             {items.length > 0 && (
-              <div className="flex items-center justify-between border-b border-[#F1F3F7] bg-[#FAFBFD] px-5 py-2.5 text-xs">
-                <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#373A46]">
+              <div className="flex items-center justify-between border-b border-[#F1F3F7] bg-[#FAFBFD] px-4 py-2.5 text-xs sm:px-5">
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 font-semibold text-[#373A46] sm:min-h-0">
                   <input
                     type="checkbox"
                     checked={allSelected}
                     onChange={(e) => setAllSelected(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[#CFD4DF] accent-[#E5322D]"
+                    className="h-4 w-4 rounded border-[#CFD4DF] accent-[#E5322D] sm:h-3.5 sm:w-3.5"
                   />
                   <span>{allSelected ? 'Deselect all' : 'Select all'}</span>
                 </label>
@@ -241,7 +242,7 @@ export const BatchExportTray: React.FC = () => {
                     clearItems();
                     setOutcome(null);
                   }}
-                  className="inline-flex items-center gap-1 font-medium text-[#666B7A] transition-colors hover:text-[#E5322D]"
+                  className="inline-flex min-h-[36px] items-center gap-1 font-medium text-[#666B7A] transition-colors hover:text-[#E5322D] sm:min-h-0"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Clear tray</span>
@@ -251,7 +252,7 @@ export const BatchExportTray: React.FC = () => {
 
             {/* Staged Items List */}
             <div
-              className={`flex-1 overflow-y-auto px-5 py-4 transition-colors ${
+              className={`flex-1 overflow-y-auto overscroll-contain px-4 py-4 transition-colors sm:px-5 ${
                 draggingOver ? 'bg-[#FFF5F5]' : 'bg-white'
               }`}
             >
@@ -270,7 +271,7 @@ export const BatchExportTray: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="pdfno-press mt-5 inline-flex items-center gap-2 rounded-lg bg-[#E5322D] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#CC2621]"
+                    className="pdfno-press mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#E5322D] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#CC2621] sm:min-h-0"
                   >
                     <FilePlus2 className="h-3.5 w-3.5" />
                     <span>Add PDFs or images</span>
@@ -290,7 +291,7 @@ export const BatchExportTray: React.FC = () => {
                           checked={item.selected}
                           onChange={() => toggleSelect(item.id)}
                           aria-label={`Select ${item.fileName}`}
-                          className="h-4 w-4 shrink-0 cursor-pointer rounded border-[#CFD4DF] accent-[#E5322D]"
+                          className="h-5 w-5 shrink-0 cursor-pointer rounded border-[#CFD4DF] accent-[#E5322D] sm:h-4 sm:w-4"
                         />
 
                         {/* Preview / Kind Icon */}
@@ -332,11 +333,11 @@ export const BatchExportTray: React.FC = () => {
                                   renameItem(item.id, editingDraft);
                                   setEditingId(null);
                                 }}
-                                className="w-full rounded border border-[#E5322D] px-2 py-0.5 font-mono text-xs text-[#181920] focus:outline-none"
+                                className="w-full rounded border border-[#E5322D] px-2 py-1 font-mono text-base text-[#181920] focus:outline-none sm:py-0.5 sm:text-xs"
                               />
                               <button
                                 type="submit"
-                                className="rounded p-1 text-emerald-600 hover:bg-emerald-50"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 sm:h-7 sm:w-7"
                                 aria-label="Save filename"
                               >
                                 <Check className="h-3.5 w-3.5" />
@@ -379,7 +380,7 @@ export const BatchExportTray: React.FC = () => {
                             }
                             title={`Download ${item.fileName} individually`}
                             aria-label={`Download ${item.fileName}`}
-                            className="rounded-md p-1.5 text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920]"
+                            className="flex h-10 w-10 items-center justify-center rounded-md text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920] sm:h-7 sm:w-7"
                           >
                             <Download className="h-3.5 w-3.5" />
                           </button>
@@ -388,7 +389,7 @@ export const BatchExportTray: React.FC = () => {
                             onClick={() => removeItem(item.id)}
                             title="Remove from ZIP batch"
                             aria-label={`Remove ${item.fileName}`}
-                            className="rounded-md p-1.5 text-[#8A909E] transition-colors hover:bg-[#FFF1F1] hover:text-[#E5322D]"
+                            className="flex h-10 w-10 items-center justify-center rounded-md text-[#8A909E] transition-colors hover:bg-[#FFF1F1] hover:text-[#E5322D] sm:h-7 sm:w-7"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -401,7 +402,7 @@ export const BatchExportTray: React.FC = () => {
             </div>
 
             {/* Footer Controls & Archive Builder */}
-            <div className="border-t border-[#ECEEF2] bg-[#FAFBFD] px-5 py-4">
+            <div className="pb-safe border-t border-[#ECEEF2] bg-[#FAFBFD] px-5 pt-4 sm:py-4">
               <div className="space-y-3">
                 {/* Archive Filename */}
                 <div>
@@ -418,7 +419,7 @@ export const BatchExportTray: React.FC = () => {
                       value={archiveName}
                       onChange={(e) => setArchiveName(e.target.value)}
                       placeholder="pdfno_export"
-                      className="w-full px-3 py-2 font-mono text-xs text-[#181920] focus:outline-none"
+                      className="w-full px-3 py-2 font-mono text-base text-[#181920] focus:outline-none sm:text-xs"
                     />
                     <span className="border-l border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-2 font-mono text-xs font-semibold text-[#666B7A]">
                       .zip
@@ -431,7 +432,7 @@ export const BatchExportTray: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setGroupByType(false)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
                       !groupByType
                         ? 'bg-white text-[#181920] shadow-xs'
                         : 'text-[#525665] hover:text-[#181920]'
@@ -443,7 +444,7 @@ export const BatchExportTray: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setGroupByType(true)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
                       groupByType
                         ? 'bg-white text-[#181920] shadow-xs'
                         : 'text-[#525665] hover:text-[#181920]'

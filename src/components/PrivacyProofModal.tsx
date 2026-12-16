@@ -172,7 +172,7 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
 
   return (
     <div
-      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#181920]/45 p-4 backdrop-blur-[2px]"
+      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#181920]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -180,13 +180,14 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
         aria-modal="true"
         aria-label="Verify zero-upload privacy"
         data-testid="privacy-proof-modal"
-        className="animate-pdfno-modal max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#ECEEF2] bg-white shadow-2xl"
+        className="animate-pdfno-sheet pb-safe flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#ECEEF2] bg-white shadow-2xl sm:rounded-2xl sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#ECEEF2] px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[#ECEEF2] px-5 pb-3.5 pt-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
@@ -202,13 +203,13 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
             type="button"
             onClick={onClose}
             aria-label="Close privacy verification"
-            className="pdfno-press rounded-lg p-1.5 text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920]"
+            className="pdfno-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920] sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-6 p-6">
+        <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-6">
           {/* Factual Session Summary Row (Zero Fake Telemetry) */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-3.5">
@@ -308,7 +309,7 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
           </div>
 
           {/* Business IT Security Sheet PDF Download */}
-          <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-stretch justify-between gap-4 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#E5322D]" />
               <div>
@@ -326,7 +327,7 @@ export const PrivacyProofModal: React.FC<PrivacyProofModalProps> = ({ open, onCl
               data-testid="download-it-security-pdf-btn"
               disabled={downloadingPdf}
               onClick={handleDownloadSecuritySheet}
-              className="pdfno-press inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#CC2621] disabled:opacity-50"
+              className="pdfno-press inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#CC2621] disabled:opacity-50 sm:min-h-0"
             >
               {downloadedPdf ? (
                 <>

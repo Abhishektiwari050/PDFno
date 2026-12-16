@@ -34,12 +34,18 @@ import { TOOL_MAP } from './data/tools';
 import { trackLanding, trackToolOpen } from './engines/analytics';
 import { fileToLoadedFile } from './engines/pdfUtils';
 import {
+  getAbsoluteUrl,
+  getCategoryLabel,
+  getCategoryPath,
+  getHomePath,
   getToolPath,
   getToolShareUrl,
-  normalizeLegacyHashUrl,
+  pushCleanPath,
+  readCategoryFromLocation,
   readToolFromLocation,
+  sanitizeLocationPath,
 } from './engines/router';
-import { LoadedFile, ToolId } from './types/pdfno';
+import { LoadedFile, ToolCategory, ToolId } from './types/pdfno';
 
 const RECENT_TOOLS_KEY = 'pdfno_recent_tools_v1';
 
@@ -58,6 +64,9 @@ function loadRecentTools(): ToolId[] {
 function AppShell() {
   const { drawerOpen: zipDrawerOpen, setDrawerOpen: setZipDrawerOpen } = useExportTray();
   const [activeToolId, setActiveToolId] = useState<ToolId | null>(() => readToolFromLocation());
+  const [activeCategory, setActiveCategory] = useState<'all' | ToolCategory>(
+    () => readCategoryFromLocation() ?? 'all'
+  );
   const [stagedFiles, setStagedFiles] = useState<LoadedFile[]>([]);
   const [workspaceSessionKey, setWorkspaceSessionKey] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -82,41 +91,68 @@ function AppShell() {
     setGChordActive(false);
   }, []);
 
-  // Upgrade any legacy #tool-id URL to clean /tool-id path & record initial landing
+  // Lock background page scroll whenever any modal, palette, or drawer is open
+  const anyOverlayOpen =
+    commandOpen ||
+    shortcutsOpen ||
+    privacyOpen ||
+    insightsOpen ||
+    infoTab !== null ||
+    shareModal.open ||
+    zipDrawerOpen ||
+    quickDropFiles.length > 0;
+
   useEffect(() => {
-    normalizeLegacyHashUrl();
+    if (!anyOverlayOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [anyOverlayOpen]);
+
+  // Ensure absolute clean path (strip any stray hash/trailing slash) & record initial landing
+  useEffect(() => {
+    sanitizeLocationPath();
     trackLanding(window.location.pathname || '/');
   }, []);
 
-  // Sync browser back/forward navigation with clean path routes (and legacy hash links)
+  // Sync browser back/forward navigation strictly via HTML5 History popstate
   useEffect(() => {
     const syncRoute = () => {
-      normalizeLegacyHashUrl();
-      const next = readToolFromLocation();
-      setActiveToolId(next);
+      sanitizeLocationPath();
+      const nextTool = readToolFromLocation();
+      setActiveToolId(nextTool);
+      if (!nextTool) {
+        setActiveCategory(readCategoryFromLocation() ?? 'all');
+      }
       setStagedFiles([]);
       setWorkspaceSessionKey((k) => k + 1);
     };
     window.addEventListener('popstate', syncRoute);
-    window.addEventListener('hashchange', syncRoute);
     return () => {
       window.removeEventListener('popstate', syncRoute);
-      window.removeEventListener('hashchange', syncRoute);
     };
   }, []);
 
-  // Dynamic SEO title, description, OpenGraph & JSON-LD structured data per active tool
+  // Dynamic SEO title, description, OpenGraph & Schema.org WebApplication + BreadcrumbList JSON-LD
   useEffect(() => {
     const tool = activeToolId ? TOOL_MAP[activeToolId] : null;
+    const categoryLabel = !tool && activeCategory !== 'all' ? getCategoryLabel(activeCategory) : null;
+
     const title = tool
       ? tool.seoTitle
-      : 'PDFno — Free Online PDF & Image Tools (No Uploads, No Ads)';
+      : categoryLabel
+        ? `${categoryLabel} PDF Tools Free Online – Zero Uploads | PDFno`
+        : 'PDFno — Free Online PDF & Image Tools (No Uploads, No Ads)';
     const description = tool
       ? tool.seoDescription
       : 'Merge, split, compress, edit, sign, redact, compare, OCR, and convert PDFs and images right in your browser. 100% free, zero uploads, no login, no ads.';
 
     const origin = window.location.origin;
-    const canonicalUrl = getToolShareUrl(tool ? tool.id : null);
+    const canonicalUrl = tool
+      ? getToolShareUrl(tool.id)
+      : getAbsoluteUrl(getCategoryPath(activeCategory));
     const ogImageUrl = `${origin}/og-image.jpg`;
 
     document.title = title;
@@ -154,6 +190,51 @@ function AppShell() {
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       };
 
+      const breadcrumbItems: Array<Record<string, unknown>> = [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'PDFno',
+          item: getAbsoluteUrl(getHomePath()),
+        },
+      ];
+
+      if (tool) {
+        if (tool.category !== 'automate') {
+          breadcrumbItems.push({
+            '@type': 'ListItem',
+            position: 2,
+            name: getCategoryLabel(tool.category),
+            item: getAbsoluteUrl(getCategoryPath(tool.category)),
+          });
+          breadcrumbItems.push({
+            '@type': 'ListItem',
+            position: 3,
+            name: tool.title,
+            item: canonicalUrl,
+          });
+        } else {
+          breadcrumbItems.push({
+            '@type': 'ListItem',
+            position: 2,
+            name: tool.title,
+            item: canonicalUrl,
+          });
+        }
+      } else if (categoryLabel) {
+        breadcrumbItems.push({
+          '@type': 'ListItem',
+          position: 2,
+          name: categoryLabel,
+          item: canonicalUrl,
+        });
+      }
+
+      const breadcrumbSchema = {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbItems,
+      };
+
       const faqSchema = {
         '@type': 'FAQPage',
         mainEntity: [
@@ -186,10 +267,12 @@ function AppShell() {
 
       jsonLd.textContent = JSON.stringify({
         '@context': 'https://schema.org',
-        '@graph': tool ? [appSchema] : [appSchema, faqSchema],
+        '@graph': tool
+          ? [appSchema, breadcrumbSchema]
+          : [appSchema, breadcrumbSchema, faqSchema],
       });
     }
-  }, [activeToolId]);
+  }, [activeToolId, activeCategory]);
 
   // Record every visited tool into local Recent strip + lightweight opt-in analytics
   useEffect(() => {
@@ -210,22 +293,32 @@ function AppShell() {
     setStagedFiles(files);
     setActiveToolId(id);
     setWorkspaceSessionKey((k) => k + 1);
-    const targetPath = getToolPath(id, query);
-    const currentFull = `${window.location.pathname}${window.location.search}`;
-    if (currentFull !== targetPath || window.location.hash) {
-      window.history.pushState(null, '', targetPath);
-    }
+    pushCleanPath(getToolPath(id, query));
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   const goHome = useCallback(() => {
     setActiveToolId(null);
+    setActiveCategory('all');
     setStagedFiles([]);
-    if (window.location.pathname !== '/' || window.location.search || window.location.hash) {
-      window.history.pushState(null, '', '/');
-    }
+    pushCleanPath(getHomePath());
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
+
+  const selectCategory = useCallback(
+    (category: 'all' | ToolCategory) => {
+      if (category === 'automate') {
+        openTool('batch-pipeline');
+        return;
+      }
+      setActiveToolId(null);
+      setActiveCategory(category);
+      setStagedFiles([]);
+      pushCleanPath(getCategoryPath(category));
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [openTool]
+  );
 
   const handleHandoffPdf = useCallback(
     (targetTool: ToolId, file: LoadedFile) => {
@@ -510,7 +603,7 @@ function AppShell() {
 
   return (
     <div
-      className={`flex min-h-screen flex-col text-[#181920] transition-colors duration-200 ${
+      className={`flex min-h-[100dvh] flex-col text-[#181920] transition-colors duration-200 ${
         activeTool ? 'bg-[#F6F7FA]' : 'bg-white'
       }`}
     >
@@ -547,6 +640,7 @@ function AppShell() {
               key={`bc_${activeTool.id}`}
               tool={activeTool}
               onGoHome={goHome}
+              onSelectCategory={selectCategory}
             />
             <div
               key={`ws_${activeTool.id}_${workspaceSessionKey}`}
@@ -578,6 +672,8 @@ function AppShell() {
           <div key="home_hub" className="animate-pdfno-view-in">
             <HomeHub
               recentTools={recentTools}
+              activeCategory={activeCategory}
+              onSelectCategory={selectCategory}
               onSelectTool={(id) => openTool(id)}
               onPrefetchTool={prefetchWorkspaceForTool}
               onDropFilesForQuickLaunch={handleHomeDrop}

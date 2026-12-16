@@ -217,7 +217,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
     const exposedCount = rows.filter((r) => r.val.trim().length > 0).length;
 
     return (
-      <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+      <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
         <ProgressBarCard progress={progress} />
         <input
           ref={addScrubRef}
@@ -232,12 +232,12 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
           }}
         />
 
-        <div className="flex-1 space-y-5 bg-[#F6F7FA] p-5 sm:p-8">
+        <div className="flex-1 space-y-5 bg-[#F6F7FA] p-4 sm:p-8">
           <LargeFileMemoryNotice files={scrubFiles} className="mx-auto max-w-3xl" />
           {/* Bulk Queue Bar */}
           <div className="mx-auto max-w-3xl rounded-xl border border-[#ECEEF2] bg-white p-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-xs font-bold text-[#181920]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[#181920]">
                 {scrubFiles.length > 1
                   ? `Bulk Metadata Scrub Queue (${scrubFiles.length} PDFs → ZIP)`
                   : 'Auditing 1 PDF'}
@@ -245,10 +245,11 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => addScrubRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add More PDFs (Bulk)
+                <span className="sm:hidden">Add PDFs</span>
+                <span className="hidden sm:inline">Add More PDFs (Bulk)</span>
               </button>
             </div>
             {scrubFiles.length > 1 && (
@@ -257,7 +258,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                   <div
                     key={f.id}
                     onClick={() => setActiveScrubIdx(idx)}
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                    className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs sm:min-h-0 ${
                       idx === Math.min(activeScrubIdx, scrubFiles.length - 1)
                         ? 'border-[#E5322D] bg-[#FFF5F5]'
                         : 'border-[#ECEEF2] bg-[#FAFBFD] hover:border-[#CBD5E1]'
@@ -276,7 +277,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                         e.stopPropagation();
                         setScrubFiles((prev) => prev.filter((x) => x.id !== f.id));
                       }}
-                      className="text-[#666B7A] hover:text-[#E5322D]"
+                      className="p-2 text-[#666B7A] hover:text-[#E5322D] sm:p-1"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -286,7 +287,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
             )}
           </div>
 
-          <div className="mx-auto max-w-3xl rounded-2xl border border-[#ECEEF2] bg-white p-6">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-[#ECEEF2] bg-white p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFEFF5] pb-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#181920]">
@@ -407,7 +408,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[340px] lg:border-l lg:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-6">
           <div>
             <h2 className="font-display text-lg font-extrabold text-[#181920]">
               Scrub All Metadata
@@ -423,43 +424,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
             )}
           </div>
 
-          <div className="mt-8 space-y-2.5">
-            <PrimaryActionButton
-              label={
-                scrubFiles.length > 1
-                  ? `Bulk Scrub All ${scrubFiles.length} PDFs (ZIP)`
-                  : 'Scrub All Metadata'
-              }
-              onClick={async () => {
-                setError(null);
-                setProgress({
-                  active: true,
-                  percent: 15,
-                  label:
-                    scrubFiles.length > 1
-                      ? `Stripping hidden metadata across ${scrubFiles.length} PDFs...`
-                      : 'Stripping hidden PDF metadata...',
-                });
-                try {
-                  const outputs: ProcessingResult[] = [];
-                  for (let i = 0; i < scrubFiles.length; i++) {
-                    const target = scrubFiles[i];
-                    setProgress({
-                      active: true,
-                      percent: Math.round(((i + 0.5) / scrubFiles.length) * 90),
-                      label: `Scrubbing ${i + 1}/${scrubFiles.length}: ${target.name}...`,
-                    });
-                    outputs.push(await scrubPdfMetadata(target));
-                  }
-                  const res = await bundleResultsToZip(outputs, 'scrub-metadata');
-                  setResult(res);
-                } catch (err: unknown) {
-                  setError((err as Error)?.message || 'Failed to scrub metadata.');
-                } finally {
-                  setProgress({ active: false, percent: 0, label: '' });
-                }
-              }}
-            />
+          <div className="mt-5 flex flex-col gap-2.5 lg:mt-8">
             <button
               type="button"
               onClick={() => {
@@ -467,10 +432,48 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                 setActiveScrubIdx(0);
                 setMeta(null);
               }}
-              className="w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920]"
+              className="order-1 min-h-[42px] w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920] lg:order-2 sm:min-h-0"
             >
               Choose different PDF{scrubFiles.length > 1 ? 's' : ''}
             </button>
+            <div className="sticky bottom-0 z-20 order-2 -mx-4 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:order-1 lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+              <PrimaryActionButton
+                label={
+                  scrubFiles.length > 1
+                    ? `Bulk Scrub All ${scrubFiles.length} PDFs (ZIP)`
+                    : 'Scrub All Metadata'
+                }
+                onClick={async () => {
+                  setError(null);
+                  setProgress({
+                    active: true,
+                    percent: 15,
+                    label:
+                      scrubFiles.length > 1
+                        ? `Stripping hidden metadata across ${scrubFiles.length} PDFs...`
+                        : 'Stripping hidden PDF metadata...',
+                  });
+                  try {
+                    const outputs: ProcessingResult[] = [];
+                    for (let i = 0; i < scrubFiles.length; i++) {
+                      const target = scrubFiles[i];
+                      setProgress({
+                        active: true,
+                        percent: Math.round(((i + 0.5) / scrubFiles.length) * 90),
+                        label: `Scrubbing ${i + 1}/${scrubFiles.length}: ${target.name}...`,
+                      });
+                      outputs.push(await scrubPdfMetadata(target));
+                    }
+                    const res = await bundleResultsToZip(outputs, 'scrub-metadata');
+                    setResult(res);
+                  } catch (err: unknown) {
+                    setError((err as Error)?.message || 'Failed to scrub metadata.');
+                  } finally {
+                    setProgress({ active: false, percent: 0, label: '' });
+                  }
+                }}
+              />
+            </div>
           </div>
         </aside>
       </div>
@@ -481,7 +484,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
   const activePage = diffPages[activeDiffIdx];
 
   return (
-    <div className="min-h-[calc(100vh-116px)] bg-[#F6F7FA] p-4 sm:p-8">
+    <div className="min-h-[calc(100dvh-108px)] bg-[#F6F7FA] p-4 sm:p-8">
       <ProgressBarCard progress={progress} onCancel={() => abortRef.current?.abort()} />
 
       <div className="mx-auto max-w-[1400px]">
@@ -491,8 +494,8 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
           className="mb-4"
         />
         {/* Dual Dropzone Header */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-[#ECEEF2] bg-white p-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#ECEEF2] bg-white p-4 sm:flex-row sm:items-center sm:gap-4">
             <input
               ref={inputARef}
               type="file"
@@ -518,14 +521,14 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => inputARef.current?.click()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E]"
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0 sm:w-auto"
             >
               <Upload className="h-3.5 w-3.5" />
               {fileA ? 'Replace A' : 'Select PDF A'}
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-[#ECEEF2] bg-white p-4">
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#ECEEF2] bg-white p-4 sm:flex-row sm:items-center sm:gap-4">
             <input
               ref={inputBRef}
               type="file"
@@ -551,7 +554,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => inputBRef.current?.click()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E]"
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0 sm:w-auto"
             >
               <Upload className="h-3.5 w-3.5" />
               {fileB ? 'Replace B' : 'Select PDF B'}
@@ -566,11 +569,11 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
         )}
 
         {(!fileA || !fileB) && (
-          <div className="mt-8 rounded-2xl border border-[#ECEEF2] bg-white p-10 text-center">
-            <h2 className="font-display text-xl font-extrabold text-[#181920]">
+          <div className="mt-6 rounded-2xl border border-[#ECEEF2] bg-white p-6 text-center sm:mt-8 sm:p-10">
+            <h2 className="font-display text-lg font-extrabold text-[#181920] sm:text-xl">
               Visual Side-by-Side PDF Diff
             </h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-[#666B7A]">
+            <p className="mx-auto mt-2 max-w-lg text-[13.5px] text-[#666B7A] sm:text-sm">
               Select both Version A and Version B above to highlight pixel-level changes in bright
               crimson alongside line-by-line text differences—100% locally.
             </p>
@@ -584,7 +587,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                 setFileA(v1);
                 setFileB(v2);
               }}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#E5322D] px-6 py-3 font-display text-sm font-bold text-white hover:bg-[#C8231E]"
+              className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#E5322D] px-6 py-3 font-display text-sm font-bold text-white hover:bg-[#C8231E] sm:mt-6 sm:w-auto"
             >
               <FileCheck2 className="h-4 w-4" />
               Try with Sample v1 vs v2 Reports
@@ -595,14 +598,14 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
         {activePage && (
           <div className="mt-6 space-y-5">
             {/* Page Selector + Diff Summary Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ECEEF2] bg-white px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#ECEEF2] bg-white px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible">
                 {diffPages.map((dp, idx) => (
                   <button
                     key={dp.pageNumber}
                     type="button"
                     onClick={() => setActiveDiffIdx(idx)}
-                    className={`rounded-lg px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors sm:min-h-0 ${
                       idx === activeDiffIdx
                         ? 'bg-[#E5322D] text-white'
                         : 'bg-[#F6F7FA] text-[#33333B] hover:bg-[#EFEFF5]'
@@ -613,7 +616,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                 <span className="font-mono text-xs font-semibold text-[#181920] tabular-nums">
                   {activePage.changedPercent > 0 ? (
                     <span className="text-[#E5322D]">{activePage.changedPercent}% pixels changed</span>
@@ -628,7 +631,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setDiffViewMode('3-up')}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    className={`min-h-[38px] rounded-md px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                       diffViewMode === '3-up' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                     }`}
                   >
@@ -637,7 +640,7 @@ export const DiffAndScrubWorkspace: React.FC<DiffAndScrubWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setDiffViewMode('heatmap')}
-                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    className={`min-h-[38px] rounded-md px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                       diffViewMode === 'heatmap' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                     }`}
                   >

@@ -45,6 +45,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /\/[^/?]+\.[^/]+$/],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // Defer multi-MB on-demand PDF/DOCX/OCR engine chunks to CacheFirst runtime caching
           // so first-time visitors don't download ~5 MB in the background before opening a tool.

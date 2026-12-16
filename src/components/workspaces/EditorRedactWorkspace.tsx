@@ -531,7 +531,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
   ];
 
   return (
-    <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+    <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
       <ProgressBarCard progress={progress} />
       <input
         ref={addMoreRef}
@@ -550,8 +550,8 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
       <div className="flex flex-1 flex-col items-center bg-[#F6F7FA] p-4 sm:p-6">
         {/* Bulk Batch Queue Bar */}
         <div className="mb-3 w-full max-w-4xl rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2.5 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-display text-xs font-bold text-[#181920]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[#181920]">
               {files.length > 1
                 ? `Bulk Queue (${files.length} PDFs → ZIP)`
                 : `Editing: ${file.name}`}
@@ -559,10 +559,11 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => addMoreRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add More PDFs (Bulk)
+              <span className="sm:hidden">Add PDFs</span>
+              <span className="hidden sm:inline">Add More PDFs (Bulk)</span>
             </button>
           </div>
           {files.length > 1 && (
@@ -576,7 +577,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     setPiiScanned(false);
                     setPiiMatches([]);
                   }}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs ${
+                  className={`flex min-h-[38px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs sm:min-h-0 ${
                     idx === Math.min(activeFileIdx, files.length - 1)
                       ? 'border-[#E5322D] bg-[#FFF5F5] font-semibold text-[#181920]'
                       : 'border-[#ECEEF2] bg-[#FAFBFD] text-[#666B7A]'
@@ -592,7 +593,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                       e.stopPropagation();
                       setFiles((prev) => prev.filter((x) => x.id !== f.id));
                     }}
-                    className="hover:text-[#E5322D]"
+                    className="p-1 hover:text-[#E5322D] sm:p-0"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -610,8 +611,8 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
         />
 
         {/* Compact Toolbar Above Canvas */}
-        <div className="mb-4 flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECEEF2] bg-white px-3 py-2">
-          <div className="flex flex-wrap items-center gap-1">
+        <div className="mb-4 flex w-full max-w-4xl flex-col gap-2 rounded-xl border border-[#ECEEF2] bg-white px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-1 sm:overflow-visible">
             {toolButtons.map((tb) => (
               <button
                 key={tb.id}
@@ -620,7 +621,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                   setActiveKind(tb.id);
                   if (tb.id === 'signature' && !savedSigUrl) setSigModalOpen(true);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
                   activeKind === tb.id
                     ? tb.id === 'redact'
                       ? 'bg-[#181920] text-white'
@@ -634,12 +635,12 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="grid grid-cols-2 gap-2 border-t border-[#F1F3F7] pt-2 sm:flex sm:items-center sm:justify-end sm:gap-1.5 sm:border-t-0 sm:pt-0">
             <button
               type="button"
               disabled={annotations.length === 0}
               onClick={() => setAnnotations((prev) => prev.slice(0, -1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-xs font-medium text-[#33333B] hover:border-[#E5322D] disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-xs font-medium text-[#33333B] hover:border-[#E5322D] disabled:opacity-40 sm:min-h-0"
             >
               <Undo2 className="h-3.5 w-3.5" />
               Undo
@@ -648,7 +649,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
               type="button"
               disabled={pageAnnots.length === 0}
               onClick={() => setAnnotations((prev) => prev.filter((a) => a.pageIndex !== currentPage))}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-xs font-medium text-[#666B7A] hover:border-[#E5322D] hover:text-[#E5322D] disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-xs font-medium text-[#666B7A] hover:border-[#E5322D] hover:text-[#E5322D] disabled:opacity-40 sm:min-h-0"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear Page
@@ -663,7 +664,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
               type="button"
               disabled={currentPage === 0}
               onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-              className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1 text-xs font-semibold text-[#33333B] disabled:opacity-40"
+              className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1 text-xs font-semibold text-[#33333B] disabled:opacity-40 sm:min-h-0"
             >
               Prev
             </button>
@@ -674,7 +675,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
               type="button"
               disabled={currentPage >= pageCount - 1}
               onClick={() => setCurrentPage((p) => Math.min(pageCount - 1, p + 1))}
-              className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1 text-xs font-semibold text-[#33333B] disabled:opacity-40"
+              className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1 text-xs font-semibold text-[#33333B] disabled:opacity-40 sm:min-h-0"
             >
               Next
             </button>
@@ -849,7 +850,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
       </div>
 
       {/* Right Sidebar */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[340px] lg:border-l lg:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-6">
         <div>
           <h2 className="font-display text-lg font-extrabold text-[#181920]">{tool.title}</h2>
           <p className="mt-1 text-xs text-[#666B7A]">
@@ -879,7 +880,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     type="text"
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-sm text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:text-sm"
                   />
                 </div>
                 <div>
@@ -893,7 +894,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     max={36}
                     value={fontSize}
                     onChange={(e) => setFontSize(Number(e.target.value))}
-                    className="mt-1 w-full accent-[#E5322D]"
+                    className="mt-1.5 h-6 w-full accent-[#E5322D]"
                   />
                 </div>
               </>
@@ -908,7 +909,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                       key={s}
                       type="button"
                       onClick={() => setStampText(s)}
-                      className={`rounded-lg border py-2 text-xs font-bold ${
+                      className={`min-h-[42px] rounded-lg border py-2 text-xs font-bold sm:min-h-0 ${
                         stampText === s
                           ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                           : 'border-[#ECEEF2] text-[#33333B]'
@@ -933,7 +934,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setSigModalOpen(true)}
-                      className="mt-2.5 w-full rounded-lg border border-[#ECEEF2] bg-white py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="mt-2.5 min-h-[42px] w-full rounded-lg border border-[#ECEEF2] bg-white py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       Edit / Redraw Signature
                     </button>
@@ -942,7 +943,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setSigModalOpen(true)}
-                    className="w-full rounded-lg bg-[#E5322D] py-2 text-xs font-bold text-white hover:bg-[#C8231E]"
+                    className="min-h-[44px] w-full rounded-lg bg-[#E5322D] py-2 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
                   >
                     Create Signature
                   </button>
@@ -953,14 +954,14 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
             {activeKind !== 'redact' && activeKind !== 'signature' && (
               <div>
                 <label className="block text-xs font-semibold text-[#33333B]">Ink color</label>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex items-center gap-2.5 sm:gap-2">
                   {['#E5322D', '#181920', '#2563EB', '#059669', '#FACC15'].map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setColor(c)}
                       aria-label={`Color ${c}`}
-                      className={`h-7 w-7 rounded-full border-2 ${
+                      className={`h-9 w-9 rounded-full border-2 sm:h-7 sm:w-7 ${
                         color === c ? 'scale-110 border-[#181920]' : 'border-white shadow-xs'
                       }`}
                       style={{ backgroundColor: c }}
@@ -989,13 +990,13 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     onChange={(e) => setCustomKeyword(e.target.value)}
                     placeholder="Optional keyword (e.g. Rivera)"
                     aria-label="Custom keyword to redact"
-                    className="min-w-0 flex-1 rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1.5 text-xs text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                    className="min-h-[42px] min-w-0 flex-1 rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1.5 text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:text-xs"
                   />
                   <button
                     type="button"
                     onClick={handleScanPii}
                     disabled={piiScanning}
-                    className="shrink-0 rounded-lg bg-[#181920] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#33333B] disabled:opacity-50"
+                    className="min-h-[42px] shrink-0 rounded-lg bg-[#181920] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#33333B] disabled:opacity-50 sm:min-h-0"
                   >
                     {piiScanning ? 'Scanning...' : 'Scan for PII'}
                   </button>
@@ -1019,7 +1020,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                               const allSel = piiMatches.every((m) => m.selected);
                               setPiiMatches((prev) => prev.map((m) => ({ ...m, selected: !allSel })));
                             }}
-                            className="font-semibold text-[#E5322D] hover:underline"
+                            className="py-1 font-semibold text-[#E5322D] hover:underline sm:py-0"
                           >
                             {piiMatches.every((m) => m.selected) ? 'Uncheck all' : 'Check all'}
                           </button>
@@ -1028,7 +1029,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                           {piiMatches.map((m) => (
                             <label
                               key={m.id}
-                              className="flex cursor-pointer items-start gap-2 rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1.5 text-[11px] hover:border-[#E5322D]/50"
+                              className="flex min-h-[42px] cursor-pointer items-start gap-2 rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-2 text-[11px] hover:border-[#E5322D]/50 sm:min-h-0 sm:py-1.5"
                             >
                               <input
                                 type="checkbox"
@@ -1040,7 +1041,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                                     )
                                   )
                                 }
-                                className="mt-0.5 accent-[#E5322D]"
+                                className="mt-0.5 h-4 w-4 accent-[#E5322D] sm:h-3.5 sm:w-3.5"
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="truncate font-mono font-semibold text-[#181920]">
@@ -1057,7 +1058,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                           type="button"
                           onClick={applyCheckedPiiToMask}
                           disabled={piiMatches.filter((m) => m.selected).length === 0}
-                          className="w-full rounded-lg bg-[#E5322D] py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#C8231E] disabled:opacity-40"
+                          className="min-h-[44px] w-full rounded-lg bg-[#E5322D] py-2 font-display text-xs font-bold text-white transition-colors hover:bg-[#C8231E] disabled:opacity-40 sm:min-h-0"
                         >
                           Mask {piiMatches.filter((m) => m.selected).length} Checked Item
                           {piiMatches.filter((m) => m.selected).length === 1 ? '' : 's'} on PDF
@@ -1086,19 +1087,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="mt-8 space-y-2.5">
-          <PrimaryActionButton
-            label={
-              files.length > 1
-                ? tool.id === 'redact-pdf'
-                  ? `Bulk Auto-Redact All ${files.length} PDFs (ZIP)`
-                  : `Bulk Apply to All ${files.length} PDFs (ZIP)`
-                : redactionCount > 0
-                  ? 'Burn Redactions & Export'
-                  : 'Save Edited PDF'
-            }
-            onClick={handleExport}
-          />
+        <div className="mt-5 flex flex-col gap-2.5 lg:mt-8">
           <button
             type="button"
             onClick={() => {
@@ -1106,30 +1095,45 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
               setActiveFileIdx(0);
               setAnnotations([]);
             }}
-            className="w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920]"
+            className="order-1 min-h-[42px] w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920] lg:order-2 sm:min-h-0"
           >
             Choose different PDF{files.length > 1 ? 's' : ''}
           </button>
+          <div className="sticky bottom-0 z-20 order-2 -mx-4 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:order-1 lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+            <PrimaryActionButton
+              label={
+                files.length > 1
+                  ? tool.id === 'redact-pdf'
+                    ? `Bulk Auto-Redact All ${files.length} PDFs (ZIP)`
+                    : `Bulk Apply to All ${files.length} PDFs (ZIP)`
+                  : redactionCount > 0
+                    ? 'Burn Redactions & Export'
+                    : 'Save Edited PDF'
+              }
+              onClick={handleExport}
+            />
+          </div>
         </div>
       </aside>
 
-      {/* Signature Creator Modal */}
+      {/* Signature Creator Modal (Bottom Sheet on Mobile) */}
       {sigModalOpen && (
         <div
           onClick={() => setSigModalOpen(false)}
-          className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-pdfno-modal w-full max-w-md rounded-2xl border border-[#ECEEF2] bg-white p-6 shadow-2xl"
+            className="animate-pdfno-sheet max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#ECEEF2] bg-white p-5 pb-safe shadow-2xl sm:rounded-2xl sm:p-6"
           >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#181920]">Create Signature</h3>
               <button
                 type="button"
                 aria-label="Close signature modal"
                 onClick={() => setSigModalOpen(false)}
-                className="rounded-lg p-1 text-[#666B7A] hover:bg-[#F6F7FA]"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#666B7A] hover:bg-[#F6F7FA] sm:min-h-0 sm:min-w-0 sm:p-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1142,7 +1146,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                   setSigTab('draw');
                   setSigError(null);
                 }}
-                className={`rounded-md py-1.5 text-xs font-semibold ${
+                className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold sm:min-h-0 ${
                   sigTab === 'draw' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                 }`}
               >
@@ -1154,7 +1158,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                   setSigTab('type');
                   setSigError(null);
                 }}
-                className={`rounded-md py-1.5 text-xs font-semibold ${
+                className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold sm:min-h-0 ${
                   sigTab === 'type' ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                 }`}
               >
@@ -1208,7 +1212,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                     ctx?.clearRect(0, 0, 420, 160);
                     setHasDrawnSig(false);
                   }}
-                  className="mt-2 text-xs font-medium text-[#666B7A] hover:text-[#E5322D]"
+                  className="mt-2 min-h-[38px] px-1 text-xs font-medium text-[#666B7A] hover:text-[#E5322D] sm:min-h-0"
                 >
                   Clear pad
                 </button>
@@ -1219,7 +1223,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
                   type="text"
                   value={typedSig}
                   onChange={(e) => setTypedSig(e.target.value)}
-                  className="w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-sm text-[#181920]"
+                  className="w-full rounded-lg border border-[#ECEEF2] px-3 py-2 text-base text-[#181920] sm:text-sm"
                 />
                 <div className="mt-3 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-5 text-center font-serif text-3xl italic text-[#111827]">
                   {typedSig || 'Signature'}
@@ -1234,7 +1238,7 @@ export const EditorRedactWorkspace: React.FC<EditorRedactWorkspaceProps> = ({
             <button
               type="button"
               onClick={handleSaveSignatureFromPad}
-              className="pdfno-press mt-5 w-full rounded-xl bg-[#E5322D] py-2.5 text-sm font-bold text-white hover:bg-[#C8231E]"
+              className="pdfno-press mt-5 min-h-[48px] w-full rounded-xl bg-[#E5322D] py-2.5 text-sm font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
             >
               Use Signature
             </button>

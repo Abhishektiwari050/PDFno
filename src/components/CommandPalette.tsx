@@ -219,21 +219,22 @@ export const CommandPalette: React.FC<{
 
   return (
     <div
-      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-start justify-center bg-[#181920]/45 p-4 pt-16 backdrop-blur-[2px] sm:pt-20"
+      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#181920]/45 p-0 backdrop-blur-[2px] sm:items-start sm:p-4 sm:pt-20"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Search PDFno tools"
-        className="animate-pdfno-modal w-full max-w-xl overflow-hidden rounded-2xl border border-[#ECEEF2] bg-white shadow-2xl"
+        className="animate-pdfno-sheet pb-safe flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[#ECEEF2] bg-white shadow-2xl sm:max-h-[80dvh] sm:rounded-2xl sm:pb-0"
         onClick={(e) => e.stopPropagation()}
         onMouseMove={() => {
           keyboardNavRef.current = false;
         }}
       >
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
         {/* Search Input Header */}
-        <div className="flex items-center gap-3 border-b border-[#ECEEF2] px-4 py-3.5">
+        <div className="flex items-center gap-2.5 border-b border-[#ECEEF2] px-4 py-3 sm:gap-3 sm:py-3.5">
           <Search className="h-4 w-4 shrink-0 text-[#E5322D]" />
           <input
             ref={inputRef}
@@ -285,7 +286,7 @@ export const CommandPalette: React.FC<{
               }
             }}
             placeholder="Jump to any PDFno tool (e.g. 500kb, form, redact, ocr, pipeline)..."
-            className="w-full bg-transparent text-sm text-[#181920] placeholder-[#8A909E] focus:outline-none"
+            className="w-full bg-transparent text-base text-[#181920] placeholder-[#8A909E] focus:outline-none sm:text-sm"
           />
           {query && (
             <button
@@ -294,7 +295,7 @@ export const CommandPalette: React.FC<{
                 setQuery('');
                 inputRef.current?.focus();
               }}
-              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920]"
+              className="min-h-[36px] rounded-md px-2 py-1 text-xs font-medium text-[#666B7A] transition-colors hover:bg-[#F6F7FA] hover:text-[#181920] sm:min-h-0 sm:px-1.5 sm:py-0.5 sm:text-[11px]"
               aria-label="Clear search query"
             >
               Clear
@@ -303,7 +304,7 @@ export const CommandPalette: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="pdfno-press rounded-md p-1 text-[#666B7A] transition-colors hover:bg-[#F6F7FA]"
+            className="pdfno-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F6F7FA] sm:h-8 sm:w-8"
             aria-label="Close search"
           >
             <X className="h-4 w-4" />
@@ -314,7 +315,7 @@ export const CommandPalette: React.FC<{
         <div
           id="pdfno-command-listbox"
           role="listbox"
-          className="max-h-[400px] overflow-y-auto p-2"
+          className="flex-1 overflow-y-auto overscroll-contain p-2 sm:max-h-[400px]"
         >
           {showHistorySection && (
             <div className="mb-2 border-b border-[#F1F3F7] pb-2" data-testid="command-recent-searches">
@@ -353,7 +354,7 @@ export const CommandPalette: React.FC<{
                         if (!keyboardNavRef.current && activeIdx !== idx) setActiveIdx(idx);
                       }}
                       onClick={() => applyHistoryQuery(term)}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-1 text-left"
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-1 text-left sm:min-h-0"
                     >
                       <Clock
                         className={`h-3.5 w-3.5 shrink-0 transition-colors ${
@@ -370,7 +371,7 @@ export const CommandPalette: React.FC<{
                     </button>
                     <div className="flex shrink-0 items-center gap-1">
                       {isActive && (
-                        <CornerDownLeft className="h-3.5 w-3.5 text-[#E5322D]" aria-hidden="true" />
+                        <CornerDownLeft className="hidden h-3.5 w-3.5 text-[#E5322D] sm:inline" aria-hidden="true" />
                       )}
                       <button
                         type="button"
@@ -379,7 +380,7 @@ export const CommandPalette: React.FC<{
                           removeHistoryItem(term);
                         }}
                         aria-label={`Remove "${term}" from recent searches`}
-                        className="rounded-md p-1 text-[#9499A8] opacity-70 transition-colors hover:bg-white hover:text-[#E5322D] hover:opacity-100"
+                        className="flex h-9 w-9 items-center justify-center rounded-md text-[#9499A8] opacity-70 transition-colors hover:bg-white hover:text-[#E5322D] hover:opacity-100 sm:h-7 sm:w-7"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -433,7 +434,7 @@ export const CommandPalette: React.FC<{
                       if (!keyboardNavRef.current && activeIdx !== idx) setActiveIdx(idx);
                     }}
                     onClick={() => launchTool(tool.id)}
-                    className={`pdfno-press group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+                    className={`pdfno-press group flex min-h-[50px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform sm:min-h-0 ${
                       isActive ? 'translate-x-[2px] bg-[#F6F7FA]' : 'hover:bg-[#F6F7FA]'
                     }`}
                   >
@@ -477,7 +478,7 @@ export const CommandPalette: React.FC<{
         </div>
 
         {/* Keyboard Navigation Footer Bar */}
-        <div className="flex items-center justify-between border-t border-[#ECEEF2] bg-[#FAFBFD] px-4 py-2.5 text-[11px] text-[#666B7A]">
+        <div className="hidden items-center justify-between border-t border-[#ECEEF2] bg-[#FAFBFD] px-4 py-2.5 text-[11px] text-[#666B7A] sm:flex">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>↑↓ / Tab navigate</span>
             <span>↵ select</span>
@@ -564,19 +565,20 @@ export const QuickDropLaunchModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label="Choose a tool for dropped files"
-      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#181920]/45 p-4 backdrop-blur-[2px]"
+      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#181920]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-pdfno-modal w-full max-w-xl rounded-2xl border border-[#ECEEF2] bg-white p-6 shadow-2xl"
+        className="animate-pdfno-sheet pb-safe flex max-h-[86dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[#ECEEF2] bg-white shadow-2xl sm:rounded-2xl sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-4 border-b border-[#F1F3F7] px-5 pb-3.5 pt-3 sm:border-none sm:px-6 sm:pb-0 sm:pt-6">
+          <div className="min-w-0">
             <h3 className="font-display text-lg font-extrabold text-[#181920]">
               {files.length} {files.length === 1 ? 'file' : 'files'} ready locally
             </h3>
-            <p className="mt-1 font-mono text-xs text-[#666B7A] tabular-nums">
+            <p className="mt-1 truncate font-mono text-xs text-[#666B7A] tabular-nums">
               {files.map((f) => `${f.name} (${formatBytes(f.sizeBytes)})`).slice(0, 3).join(' · ')}
               {files.length > 3 ? ` · +${files.length - 3} more` : ''}
             </p>
@@ -584,41 +586,43 @@ export const QuickDropLaunchModal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="pdfno-press rounded-lg p-1.5 text-[#666B7A] transition-colors hover:bg-[#F6F7FA]"
+            className="pdfno-press flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F6F7FA] sm:h-8 sm:w-8"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {hasEncryptedPdf && (
-          <div className="mt-3 rounded-xl border border-[#E5322D]/25 bg-[#FFF5F5] px-3.5 py-2.5 text-xs leading-relaxed text-[#7F1D1D]">
-            <strong className="font-display font-bold text-[#181920]">
-              Password-locked PDF detected:
-            </strong>{' '}
-            Open it in <strong>Unlock PDF</strong> first to remove password protection locally.
-          </div>
-        )}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:pb-6 sm:pt-3">
+          {hasEncryptedPdf && (
+            <div className="mb-3 rounded-xl border border-[#E5322D]/25 bg-[#FFF5F5] px-3.5 py-2.5 text-xs leading-relaxed text-[#7F1D1D]">
+              <strong className="font-display font-bold text-[#181920]">
+                Password-locked PDF detected:
+              </strong>{' '}
+              Open it in <strong>Unlock PDF</strong> first to remove password protection locally.
+            </div>
+          )}
 
-        <p className="mt-4 text-xs font-semibold text-[#373A46]">Choose a tool to launch immediately:</p>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {suggestions.map((tid) => {
-            const t = TOOL_MAP[tid];
-            return (
-              <button
-                key={tid}
-                type="button"
-                onClick={() => onLaunch(tid, files)}
-                className="pdfno-press group flex items-center gap-3 rounded-xl border border-[#ECEEF2] bg-[#F6F7FA] p-3 text-left transition-colors duration-150 hover:border-[#E5322D] hover:bg-[#FFF1F1]"
-              >
-                <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
-                <div className="min-w-0">
-                  <div className="truncate font-display text-sm font-bold text-[#181920] group-hover:text-[#E5322D]">{t.title}</div>
-                  <div className="truncate text-xs text-[#666B7A]">{t.shortDesc}</div>
-                </div>
-              </button>
-            );
-          })}
+          <p className="text-xs font-semibold text-[#373A46]">Choose a tool to launch immediately:</p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {suggestions.map((tid) => {
+              const t = TOOL_MAP[tid];
+              return (
+                <button
+                  key={tid}
+                  type="button"
+                  onClick={() => onLaunch(tid, files)}
+                  className="pdfno-press group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#ECEEF2] bg-[#F6F7FA] p-3 text-left transition-colors duration-150 hover:border-[#E5322D] hover:bg-[#FFF1F1] sm:min-h-0"
+                >
+                  <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-sm font-bold text-[#181920] group-hover:text-[#E5322D]">{t.title}</div>
+                    <div className="truncate text-xs text-[#666B7A]">{t.shortDesc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

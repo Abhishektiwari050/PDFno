@@ -35,9 +35,23 @@ import {
   splitFileNameExt,
   triggerBrowserDownload,
 } from '../engines/pdfUtils';
-import { getToolShareUrl, readToolFromLocation } from '../engines/router';
+import {
+  getCategoryLabel,
+  getCategoryPath,
+  getHomePath,
+  getToolPath,
+  getToolShareUrl,
+  readToolFromLocation,
+} from '../engines/router';
 import { useOnlineStatus } from '../hooks/usePWA';
-import { LoadedFile, ProcessingResult, ProgressState, ToolDefinition, ToolId } from '../types/pdfno';
+import {
+  LoadedFile,
+  ProcessingResult,
+  ProgressState,
+  ToolCategory,
+  ToolDefinition,
+  ToolId,
+} from '../types/pdfno';
 import { ToolIcon } from './ToolIcon';
 
 export const OfflineIndicator: React.FC = () => {
@@ -47,10 +61,10 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-[#181920] bg-[#181920] px-3.5 py-2 text-xs font-medium text-white shadow-lg"
+      className="mb-safe fixed bottom-4 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-lg border border-[#181920] bg-[#181920] px-3.5 py-2 text-xs font-medium text-white shadow-lg"
     >
-      <WifiOff className="h-3.5 w-3.5 text-[#E5322D]" />
-      <span>Offline Mode — All local PDFno tools remain ready</span>
+      <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#E5322D]" />
+      <span className="truncate">Offline Mode — All local PDFno tools remain ready</span>
     </div>
   );
 };
@@ -242,9 +256,15 @@ export class WorkspaceErrorBoundary extends React.Component<
 export const WorkspaceBreadcrumb: React.FC<{
   tool: ToolDefinition;
   onGoHome: () => void;
+  onSelectCategory?: (category: ToolCategory) => void;
   rightSlot?: React.ReactNode;
-}> = ({ tool, onGoHome, rightSlot }) => {
+}> = ({ tool, onGoHome, onSelectCategory, rightSlot }) => {
   const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const cleanToolPath = getToolPath(tool.id);
+  const categoryPath = getCategoryPath(tool.category);
+  const categoryLabel = getCategoryLabel(tool.category);
+  const showCategoryCrumb = tool.category !== 'automate';
 
   const handleCopyToolUrl = async () => {
     const cleanUrl = getToolShareUrl(tool.id);
@@ -260,53 +280,95 @@ export const WorkspaceBreadcrumb: React.FC<{
 
   return (
     <div className="border-b border-[#ECEEF2] bg-white">
-      <div className="animate-pdfno-breadcrumb mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <a
-            href="/"
-            onClick={(e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-                e.preventDefault();
-                onGoHome();
-              }
-            }}
-            className="pdfno-press group inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#E5E8EF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#E5322D] hover:text-[#E5322D]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-x-0.5" />
-            <span>All Tools</span>
-          </a>
-          <span className="text-[#CBD0DC]" aria-hidden="true">/</span>
-          <div className="flex min-w-0 items-center gap-2.5">
-            <ToolIcon name={tool.iconName} bg={tool.iconBg} size="sm" />
-            <div className="flex min-w-0 items-baseline gap-2">
-              <h1 className="truncate font-display text-[15px] font-bold text-[#181920]">
+      <div className="animate-pdfno-breadcrumb mx-auto flex max-w-[1320px] items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 lg:px-8">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+          <ol className="flex min-w-0 items-center gap-1.5 text-xs sm:gap-2.5">
+            <li className="shrink-0">
+              <a
+                href={getHomePath()}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    onGoHome();
+                  }
+                }}
+                className="pdfno-press group inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-white px-2.5 font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#E5322D] hover:text-[#E5322D] sm:h-auto sm:py-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-x-0.5" />
+                <span className="hidden min-[400px]:inline">All Tools</span>
+                <span className="min-[400px]:hidden">Tools</span>
+              </a>
+            </li>
+
+            {showCategoryCrumb && (
+              <>
+                <li aria-hidden="true" className="hidden shrink-0 text-[#CBD0DC] sm:block">
+                  /
+                </li>
+                <li className="hidden shrink-0 sm:block">
+                  <a
+                    href={categoryPath}
+                    onClick={(e) => {
+                      if (
+                        onSelectCategory &&
+                        !e.metaKey &&
+                        !e.ctrlKey &&
+                        !e.shiftKey &&
+                        !e.altKey &&
+                        e.button === 0
+                      ) {
+                        e.preventDefault();
+                        onSelectCategory(tool.category);
+                      }
+                    }}
+                    className="whitespace-nowrap font-medium text-[#525665] transition-colors duration-150 hover:text-[#E5322D]"
+                  >
+                    {categoryLabel}
+                  </a>
+                </li>
+              </>
+            )}
+
+            <li aria-hidden="true" className="shrink-0 text-[#CBD0DC]">
+              /
+            </li>
+
+            <li className="flex min-w-0 items-center gap-2">
+              <span className="hidden shrink-0 sm:inline-flex">
+                <ToolIcon name={tool.iconName} bg={tool.iconBg} size="sm" />
+              </span>
+              <h1
+                aria-current="page"
+                className="truncate font-display text-[13.5px] font-bold tracking-[-0.01em] text-[#181920] sm:text-[14.5px]"
+              >
                 {tool.title}
               </h1>
-              <span className="hidden font-mono text-[11px] text-[#8A909E] md:inline">
-                /{tool.id}
-              </span>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ol>
+        </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {rightSlot}
           <button
             type="button"
             data-testid="breadcrumb-copy-link-btn"
             onClick={handleCopyToolUrl}
-            title={`Copy link to /${tool.id}`}
-            className="pdfno-press inline-flex items-center gap-1.5 rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-semibold text-[#373A46] transition-colors hover:border-[#181920] hover:bg-white hover:text-[#181920]"
+            aria-label={`Copy direct link (${cleanToolPath})`}
+            title={`Copy direct link (${cleanToolPath})`}
+            className="pdfno-press inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#FAFBFD] px-2.5 text-xs font-semibold text-[#373A46] transition-colors hover:border-[#181920] hover:bg-white hover:text-[#181920] sm:h-auto sm:w-auto sm:py-1.5"
           >
             {copiedUrl ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-emerald-700">Copied</span>
+                <span className="hidden text-emerald-700 sm:inline">Copied</span>
               </>
             ) : (
               <>
                 <Link2 className="h-3.5 w-3.5 text-[#666B7A]" />
-                <span className="hidden sm:inline">Copy link</span>
+                <span className="hidden font-mono text-[11.5px] font-medium text-[#525665] md:inline">
+                  {cleanToolPath}
+                </span>
+                <span className="hidden sm:inline md:hidden">Copy link</span>
               </>
             )}
           </button>
@@ -316,7 +378,7 @@ export const WorkspaceBreadcrumb: React.FC<{
             onClick={() => {
               window.dispatchEvent(new CustomEvent('pdfno:open-share'));
             }}
-            className="pdfno-press inline-flex items-center gap-1.5 rounded-lg bg-[#181920] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#E5322D]"
+            className="pdfno-press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#181920] px-3 text-xs font-bold text-white transition-colors hover:bg-[#E5322D] sm:h-auto sm:py-1.5"
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Share</span>
@@ -375,12 +437,14 @@ export const ToolDropzone: React.FC<{
           : 'Select PDF file';
 
   return (
-    <div className="animate-pdfno-fade-up mx-auto flex min-h-[calc(100vh-124px)] max-w-3xl flex-col items-center justify-center px-4 py-12 text-center">
+    <div className="animate-pdfno-fade-up mx-auto flex min-h-[calc(100dvh-108px)] max-w-3xl flex-col items-center justify-start px-4 pb-8 pt-6 text-center sm:justify-center sm:py-12">
       <ToolIcon name={tool.iconName} bg={tool.iconBg} size="lg" />
-      <h2 className="mt-5 font-display text-3xl font-extrabold tracking-[-0.025em] text-[#181920] sm:text-4xl [text-wrap:balance]">
+      <h2 className="mt-4 font-display text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-[#181920] [text-wrap:balance] sm:mt-5 sm:text-4xl">
         {tool.title}
       </h2>
-      <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-[#666B7A]">{tool.longDesc}</p>
+      <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-[#666B7A] sm:mt-2.5 sm:text-[15px]">
+        {tool.longDesc}
+      </p>
 
       <div
         onDragOver={(e) => {
@@ -389,7 +453,7 @@ export const ToolDropzone: React.FC<{
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`mt-8 w-full rounded-2xl border-2 border-dashed bg-white px-6 py-12 shadow-[0_8px_30px_-18px_rgba(24,25,32,0.1)] transition-[transform,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform sm:px-14 sm:py-14 ${
+        className={`mt-6 w-full rounded-2xl border-2 border-dashed bg-white px-5 py-9 shadow-[0_8px_30px_-18px_rgba(24,25,32,0.1)] transition-[transform,border-color,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform sm:mt-8 sm:px-14 sm:py-14 ${
           dragging
             ? 'scale-[1.01] border-[#E5322D] bg-[#FFF5F5]'
             : 'border-[#D5DAE5] hover:border-[#E5322D]/60'
@@ -414,19 +478,19 @@ export const ToolDropzone: React.FC<{
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="pdfno-press inline-flex min-h-[56px] items-center justify-center gap-3 rounded-xl bg-[#E5322D] px-10 py-4 font-display text-[17px] font-bold text-white shadow-[0_6px_18px_-6px_rgba(229,50,45,0.55)] transition-colors duration-150 hover:bg-[#CC2621]"
+          className="pdfno-press inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#E5322D] px-8 py-3.5 font-display text-[16px] font-bold text-white shadow-[0_6px_18px_-6px_rgba(229,50,45,0.55)] transition-colors duration-150 hover:bg-[#CC2621] sm:min-h-[56px] sm:w-auto sm:gap-3 sm:px-10 sm:py-4 sm:text-[17px]"
         >
           <Upload className="h-5 w-5" />
           {ctaLabel}
         </button>
 
-        <p className="mt-4 text-sm text-[#666B7A]">
+        <p className="mt-3.5 text-[13px] text-[#666B7A] sm:mt-4 sm:text-sm">
           or drop 1 or multiple {tool.inputKind === 'image' ? 'images' : 'files'} here for single or{' '}
           <strong className="font-semibold text-[#181920]">bulk batch</strong> processing
         </p>
 
         {(onLoadSample || onLoadBulkSample || secondaryAction) && (
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 border-t border-[#F1F3F7] pt-5">
+          <div className="mt-5 flex flex-col items-stretch justify-center gap-2 border-t border-[#F1F3F7] pt-5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
             {onLoadSample && (
               <button
                 type="button"
@@ -434,7 +498,7 @@ export const ToolDropzone: React.FC<{
                   trackFileLoaded(tool.id, 1);
                   onLoadSample();
                 }}
-                className="pdfno-press inline-flex items-center gap-2 rounded-lg border border-[#E5E8EF] bg-[#F6F7FA] px-4 py-2 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920] hover:bg-white hover:text-[#181920]"
+                className="pdfno-press inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E8EF] bg-[#F6F7FA] px-4 py-2 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920] hover:bg-white hover:text-[#181920] sm:min-h-0 sm:w-auto"
               >
                 <FileText className="h-3.5 w-3.5 text-[#666B7A]" />
                 {sampleLabel || 'Try with Sample File'}
@@ -447,7 +511,7 @@ export const ToolDropzone: React.FC<{
                   trackFileLoaded(tool.id, 2);
                   onLoadBulkSample();
                 }}
-                className="pdfno-press inline-flex items-center gap-2 rounded-lg border border-[#E5E8EF] bg-white px-4 py-2 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920] hover:text-[#181920]"
+                className="pdfno-press inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E8EF] bg-white px-4 py-2 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920] hover:text-[#181920] sm:min-h-0 sm:w-auto"
               >
                 <FilePlus2 className="h-3.5 w-3.5 text-[#666B7A]" />
                 {bulkSampleLabel || 'Try Bulk Mode (2 Sample Files)'}
@@ -583,20 +647,20 @@ export const ResultView: React.FC<{
   };
 
   return (
-    <div className="animate-pdfno-fade-up mx-auto max-w-3xl px-4 py-12">
-      <div className="rounded-2xl border border-[#ECEEF2] bg-white p-8 text-center shadow-[0_8px_30px_-18px_rgba(24,25,32,0.08)]">
+    <div className="animate-pdfno-fade-up mx-auto max-w-3xl px-4 py-7 sm:py-12">
+      <div className="rounded-2xl border border-[#ECEEF2] bg-white p-5 text-center shadow-[0_8px_30px_-18px_rgba(24,25,32,0.08)] sm:p-8">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
           <CheckCircle2 className="h-8 w-8" />
         </div>
 
-        <h2 className="mt-4 font-display text-2xl font-extrabold text-[#181920]">
+        <h2 className="mt-4 font-display text-xl font-extrabold text-[#181920] sm:text-2xl">
           Your file is ready
         </h2>
-        <p className="mt-2 text-sm text-[#666B7A]">{result.summaryNote}</p>
+        <p className="mt-1.5 text-[13.5px] text-[#666B7A] sm:mt-2 sm:text-sm">{result.summaryNote}</p>
 
         {/* Editable Output Filename + Exact Tabular Byte Comparison */}
         <div className="mt-5 flex flex-col items-center justify-center gap-3">
-          <div className="flex w-full max-w-md items-center overflow-hidden rounded-xl border border-[#E5E8EF] bg-[#FAFBFD] transition-colors focus-within:border-[#E5322D] focus-within:bg-white">
+          <div className="flex min-h-[46px] w-full max-w-md items-center overflow-hidden rounded-xl border border-[#E5E8EF] bg-[#FAFBFD] transition-colors focus-within:border-[#E5322D] focus-within:bg-white sm:min-h-0">
             <span className="pl-3 text-[#8A909E]" aria-hidden="true">
               <Pencil className="h-3.5 w-3.5" />
             </span>
@@ -607,10 +671,10 @@ export const ResultView: React.FC<{
               value={customStem}
               onChange={(e) => setCustomStem(e.target.value)}
               placeholder={initialStem}
-              className="w-full min-w-0 bg-transparent px-2.5 py-2 font-mono text-xs font-medium text-[#181920] focus:outline-none"
+              className="w-full min-w-0 bg-transparent px-2.5 py-2 font-mono text-base font-medium text-[#181920] focus:outline-none sm:text-xs"
             />
             {lockedExt && (
-              <span className="shrink-0 border-l border-[#E5E8EF] bg-[#F1F3F7] px-2.5 py-2 font-mono text-xs font-semibold text-[#525665]">
+              <span className="shrink-0 border-l border-[#E5E8EF] bg-[#F1F3F7] px-2.5 py-3 font-mono text-xs font-semibold text-[#525665] sm:py-2">
                 {lockedExt}
               </span>
             )}
@@ -632,60 +696,62 @@ export const ResultView: React.FC<{
           </div>
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex flex-col items-stretch justify-center gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
             onClick={() => {
               trackFileDownload(readToolFromLocation(), result.outputKind);
               triggerBrowserDownload(result.bytes, effectiveFileName, result.mimeType);
             }}
-            className="pdfno-press inline-flex min-h-[52px] items-center gap-2.5 rounded-xl bg-[#E5322D] px-8 py-3.5 font-display text-base font-bold text-white shadow-[0_6px_18px_-6px_rgba(229,50,45,0.5)] transition-colors duration-150 hover:bg-[#CC2621]"
+            className="pdfno-press inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-[#E5322D] px-8 py-3.5 font-display text-base font-bold text-white shadow-[0_6px_18px_-6px_rgba(229,50,45,0.5)] transition-colors duration-150 hover:bg-[#CC2621] sm:w-auto"
           >
             <Download className="h-5 w-5" />
             Download {result.outputKind.toUpperCase()}
           </button>
 
-          <button
-            type="button"
-            data-testid="add-to-zip-batch-btn"
-            onClick={() => {
-              if (inZipTray) {
-                setDrawerOpen(true);
-              } else {
-                addResult({ ...result, fileName: effectiveFileName });
-              }
-            }}
-            className={`pdfno-press inline-flex min-h-[52px] items-center gap-2 rounded-xl border px-5 py-3.5 text-sm font-semibold transition-colors duration-150 ${
-              inZipTray
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                : 'border-[#E5E8EF] bg-white text-[#373A46] hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]'
-            }`}
-          >
-            {inZipTray ? (
-              <>
-                <Check className="h-4 w-4 text-emerald-600" />
-                <span>In ZIP Batch ({trayItems.length}) · Open</span>
-              </>
-            ) : (
-              <>
-                <FileArchive className="h-4 w-4" />
-                <span>Add to ZIP Batch</span>
-              </>
-            )}
-          </button>
+          <div className="grid grid-cols-2 gap-2.5 sm:contents">
+            <button
+              type="button"
+              data-testid="add-to-zip-batch-btn"
+              onClick={() => {
+                if (inZipTray) {
+                  setDrawerOpen(true);
+                } else {
+                  addResult({ ...result, fileName: effectiveFileName });
+                }
+              }}
+              className={`pdfno-press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-xs font-semibold transition-colors duration-150 sm:min-h-[52px] sm:px-5 sm:py-3.5 sm:text-sm ${
+                inZipTray
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  : 'border-[#E5E8EF] bg-white text-[#373A46] hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]'
+              }`}
+            >
+              {inZipTray ? (
+                <>
+                  <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span className="truncate">ZIP ({trayItems.length})</span>
+                </>
+              ) : (
+                <>
+                  <FileArchive className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Add to ZIP</span>
+                </>
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={onStartOver}
-            className="pdfno-press inline-flex min-h-[52px] items-center gap-2 rounded-xl border border-[#E5E8EF] bg-white px-5 py-3.5 text-sm font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920]"
-          >
-            <FilePlus2 className="h-4 w-4" />
-            Process Another
-          </button>
+            <button
+              type="button"
+              onClick={onStartOver}
+              className="pdfno-press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#E5E8EF] bg-white px-3.5 py-3 text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#181920] sm:min-h-[52px] sm:px-5 sm:py-3.5 sm:text-sm"
+            >
+              <FilePlus2 className="h-4 w-4 shrink-0" />
+              <span className="truncate">Process Another</span>
+            </button>
+          </div>
         </div>
 
         {/* Crisp Local Privacy Proof & 1-Click Share Strip */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] px-4 py-3 text-left text-xs">
+        <div className="mt-6 flex flex-col items-stretch gap-2.5 rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] px-4 py-3 text-left text-xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2 text-[#4A4E5A]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
             <span className="font-mono font-semibold text-[#181920] tabular-nums">0 B uploaded</span>
@@ -706,7 +772,7 @@ export const ResultView: React.FC<{
             type="button"
             data-testid="share-result-btn"
             onClick={handleShareTool}
-            className="pdfno-press inline-flex items-center gap-1.5 rounded-lg border border-[#E5E8EF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
+            className="pdfno-press inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#E5E8EF] bg-white px-3 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0 sm:w-auto"
           >
             <Share2 className="h-3.5 w-3.5 text-[#E5322D]" />
             <span>Share PDFno</span>
@@ -734,7 +800,7 @@ export const ResultView: React.FC<{
                   setCopied(true);
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E8EF] px-2.5 py-1 text-xs font-medium text-[#373A46] hover:border-[#E5322D] hover:text-[#E5322D]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[#E5E8EF] px-2.5 py-1 text-xs font-medium text-[#373A46] hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Copied' : 'Copy text'}
@@ -749,22 +815,26 @@ export const ResultView: React.FC<{
 
       {/* Continue in Another Tool Handoff */}
       {result.outputKind === 'pdf' && onHandoffPdf && (
-        <div className="mt-6 rounded-2xl border border-[#ECEEF2] bg-white p-6">
-          <div className="flex items-center justify-between">
+        <div className="mt-6 rounded-2xl border border-[#ECEEF2] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-sm font-bold text-[#181920]">
               Continue with this PDF — zero re-upload
             </h3>
             <span className="text-xs text-[#666B7A]">Instant in-memory handoff</span>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-            {PDF_HANDOFF_TARGETS.map((tid) => {
+            {PDF_HANDOFF_TARGETS.map((tid, idx) => {
               const target = TOOL_MAP[tid];
+              const isOddTrailing =
+                idx === PDF_HANDOFF_TARGETS.length - 1 && PDF_HANDOFF_TARGETS.length % 2 === 1;
               return (
                 <button
                   key={tid}
                   type="button"
                   onClick={() => handleHandoff(tid)}
-                  className="pdfno-press group flex items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-2 text-left text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#E5322D] hover:bg-[#FFF1F1] hover:text-[#E5322D]"
+                  className={`pdfno-press group flex min-h-[44px] items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-2 text-left text-xs font-semibold text-[#373A46] transition-colors duration-150 hover:border-[#E5322D] hover:bg-[#FFF1F1] hover:text-[#E5322D] sm:min-h-0 ${
+                    isOddTrailing ? 'col-span-2 sm:col-span-1' : ''
+                  }`}
                 >
                   <ToolIcon name={target.iconName} bg={target.iconBg} size="sm" />
                   <span className="truncate">{target.title}</span>

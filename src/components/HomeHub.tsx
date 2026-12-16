@@ -19,11 +19,19 @@ import {
 import { BUILTIN_RECIPES, encodeRecipeForUrl } from '../data/pipelineRecipes';
 import { HOME_TAB_SHORTCUTS, isEditableTarget } from '../data/shortcuts';
 import { CATEGORY_META, MOST_USED_TOOLS, TOOL_MAP, TOOLS } from '../data/tools';
+import {
+  getAbsoluteUrl,
+  getCategoryPath,
+  getToolPath,
+  pushCleanPath,
+} from '../engines/router';
 import { ToolCategory, ToolDefinition, ToolId } from '../types/pdfno';
 import { ToolIcon } from './ToolIcon';
 
 interface HomeHubProps {
   recentTools?: ToolId[];
+  activeCategory?: 'all' | ToolCategory;
+  onSelectCategory?: (category: 'all' | ToolCategory) => void;
   onSelectTool: (id: ToolId) => void;
   onPrefetchTool?: (id: ToolId) => void;
   onDropFilesForQuickLaunch: (files: File[]) => void;
@@ -137,7 +145,7 @@ const ToolTile: React.FC<{
   onPrefetch?: (id: ToolId) => void;
 }> = React.memo(({ tool, onClick, onPrefetch }) => (
   <a
-    href={`/${tool.id}`}
+    href={getToolPath(tool.id)}
     onClick={(e) => {
       if (isPlainLeftClick(e)) {
         e.preventDefault();
@@ -146,13 +154,13 @@ const ToolTile: React.FC<{
     }}
     onMouseEnter={() => onPrefetch?.(tool.id)}
     onFocus={() => onPrefetch?.(tool.id)}
-    className="pdfno-press group flex flex-col items-start bg-white px-5 py-5 text-left transition-colors duration-150 hover:bg-[#FAFBFD] focus-visible:z-10"
+    className="pdfno-press group flex min-h-[112px] flex-col items-start bg-white px-3.5 py-4 text-left transition-colors duration-150 hover:bg-[#FAFBFD] focus-visible:z-10 sm:min-h-0 sm:px-5 sm:py-5"
   >
     <ToolIcon name={tool.iconName} bg={tool.iconBg} size="md" />
-    <h3 className="mt-3.5 font-display text-[14.5px] font-bold tracking-[-0.01em] text-[#181920] transition-[color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[1.5px] group-hover:text-[#E5322D]">
+    <h3 className="mt-3 font-display text-[13.5px] font-bold leading-snug tracking-[-0.01em] text-[#181920] transition-[color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-[1.5px] group-hover:text-[#E5322D] sm:mt-3.5 sm:text-[14.5px]">
       {tool.title}
     </h3>
-    <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-[#666B7A]">
+    <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[#666B7A] sm:text-[12.5px]">
       {tool.shortDesc}
     </p>
   </a>
@@ -160,13 +168,26 @@ const ToolTile: React.FC<{
 
 export const HomeHub: React.FC<HomeHubProps> = ({
   recentTools = [],
+  activeCategory: controlledCategory,
+  onSelectCategory,
   onSelectTool,
   onPrefetchTool,
   onDropFilesForQuickLaunch,
   onOpenShortcuts,
   onOpenPrivacyProof,
 }) => {
-  const [activeCategory, setActiveCategory] = useState<'all' | ToolCategory>('all');
+  const [localCategory, setLocalCategory] = useState<'all' | ToolCategory>('all');
+  const activeCategory = controlledCategory ?? localCategory;
+  const setActiveCategory = useCallback(
+    (next: 'all' | ToolCategory) => {
+      if (onSelectCategory) {
+        onSelectCategory(next);
+      } else {
+        setLocalCategory(next);
+      }
+    },
+    [onSelectCategory]
+  );
   const [audienceTab, setAudienceTab] = useState<'students' | 'business'>('students');
   const [copiedWorkflowId, setCopiedWorkflowId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -176,10 +197,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     if (wf.recipeId) {
       const rcp = BUILTIN_RECIPES.find((r) => r.id === wf.recipeId);
       if (rcp) {
-        return `/batch-pipeline?recipe=${encodeRecipeForUrl(rcp.name, rcp.steps)}`;
+        return getToolPath('batch-pipeline', `recipe=${encodeRecipeForUrl(rcp.name, rcp.steps)}`);
       }
     }
-    return `/${wf.toolId}`;
+    return getToolPath(wf.toolId);
   };
 
   const launchAudienceWorkflow = (wf: AudienceWorkflow) => {
@@ -187,7 +208,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       const rcp = BUILTIN_RECIPES.find((r) => r.id === wf.recipeId);
       if (rcp) {
         const token = encodeRecipeForUrl(rcp.name, rcp.steps);
-        window.history.pushState(null, '', `/batch-pipeline?recipe=${token}`);
+        pushCleanPath(getToolPath('batch-pipeline', `recipe=${token}`));
         window.dispatchEvent(new PopStateEvent('popstate'));
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         return;
@@ -197,7 +218,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   };
 
   const copyWorkflowShareLink = async (wf: AudienceWorkflow) => {
-    const url = `${window.location.origin}${getWorkflowHref(wf)}`;
+    const url = getAbsoluteUrl(getWorkflowHref(wf));
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -222,10 +243,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [setActiveCategory]);
 
   const tabStripRef = useRef<HTMLDivElement>(null);
-  const tabBtnRefs = useRef<Partial<Record<'all' | ToolCategory, HTMLButtonElement | null>>>({});
+  const tabBtnRefs = useRef<Partial<Record<'all' | ToolCategory, HTMLAnchorElement | null>>>({});
   const [tabBar, setTabBar] = useState<{ x: number; w: number; visible: boolean }>({
     x: 0,
     w: 0,
@@ -248,7 +269,11 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
   useLayoutEffect(() => {
     syncTabBar();
-  }, [syncTabBar]);
+    const btn = tabBtnRefs.current[activeCategory];
+    if (btn && tabStripRef.current && tabStripRef.current.scrollWidth > tabStripRef.current.clientWidth) {
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    }
+  }, [activeCategory, syncTabBar]);
 
   useEffect(() => {
     window.addEventListener('resize', syncTabBar);
@@ -316,26 +341,26 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       )}
 
       {/* Main Pure-White Studio Container (Faithful PurePDF rhythm + official PDFno crimson) */}
-      <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1320px] px-4 pb-14 pt-5 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
         {/* Crisp Compact Hero Header */}
         <section>
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end md:gap-4">
             <div className="max-w-2xl">
-              <h1 className="font-display text-[28px] font-extrabold tracking-[-0.025em] text-[#181920] [text-wrap:balance] sm:text-[34px] sm:leading-[1.15]">
+              <h1 className="font-display text-[25px] font-extrabold leading-[1.18] tracking-[-0.025em] text-[#181920] [text-wrap:balance] sm:text-[34px] sm:leading-[1.15]">
                 Free Online PDF &amp; Image Tools
               </h1>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#666B7A]">
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#666B7A] sm:text-[14.5px]">
                 Merge, compress to exact KB limits, auto-redact PII, fill forms, OCR, and convert.
                 Every tool runs 100% inside your browser — no uploads, no accounts, no watermarks.
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-[#666B7A]">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#666B7A]">
               {onOpenPrivacyProof ? (
                 <button
                   type="button"
                   data-testid="hero-verify-privacy-btn"
                   onClick={onOpenPrivacyProof}
-                  className="inline-flex items-center gap-1 font-mono font-semibold text-[#181920] tabular-nums transition-colors hover:text-[#E5322D]"
+                  className="inline-flex min-h-[32px] items-center gap-1 font-mono font-semibold text-[#181920] tabular-nums transition-colors hover:text-[#E5322D]"
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   <span>0 KB uploaded</span>
@@ -348,15 +373,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   0 KB uploaded
                 </span>
               )}
-              <span aria-hidden="true">·</span>
-              <span>Drop or paste (Ctrl+V) anywhere</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">Drop or paste (Ctrl+V) anywhere</span>
               {onOpenShortcuts && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline">·</span>
                   <button
                     type="button"
                     onClick={onOpenShortcuts}
-                    className="inline-flex items-center gap-1 font-medium text-[#525665] transition-colors hover:text-[#E5322D]"
+                    className="hidden items-center gap-1 font-medium text-[#525665] transition-colors hover:text-[#E5322D] sm:inline-flex"
                   >
                     <span>Shortcuts</span>
                     <kbd className="rounded border border-[#E5E8EF] bg-[#FAFBFD] px-1 font-mono text-[10px] font-semibold text-[#666B7A]">
@@ -369,23 +394,29 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </div>
 
           {/* PurePDF-Style Filter Strip with Icons + Standout Batch Pipelines CTA + Search */}
-          <div className="mt-6 flex flex-col gap-3 border-b border-[#ECEEF2] pb-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mt-5 flex flex-col gap-3 pb-1 sm:mt-6 lg:flex-row lg:items-center lg:justify-between lg:border-b lg:border-[#ECEEF2] lg:pb-3.5">
             <div
               ref={tabStripRef}
-              className="relative flex items-center gap-1 overflow-x-auto pb-1.5 lg:overflow-visible lg:pb-0"
+              className="no-scrollbar relative -mx-4 flex snap-x items-center gap-1 overflow-x-auto border-b border-[#ECEEF2] px-4 pb-2 sm:mx-0 sm:px-0 lg:overflow-visible lg:border-b-0 lg:pb-0"
             >
               {FILTER_TABS.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeCategory === tab.id;
                 return (
-                  <button
+                  <a
                     key={tab.id}
                     ref={(el) => {
                       tabBtnRefs.current[tab.id] = el;
                     }}
-                    type="button"
-                    onClick={() => setActiveCategory(tab.id)}
-                    className={`pdfno-press relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors duration-150 ${
+                    href={getCategoryPath(tab.id)}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        setActiveCategory(tab.id);
+                      }
+                    }}
+                    className={`pdfno-press relative inline-flex min-h-[42px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors duration-150 sm:min-h-[40px] ${
                       active
                         ? 'text-[#E5322D]'
                         : 'text-[#525665] hover:bg-[#F6F7FA] hover:text-[#181920]'
@@ -393,7 +424,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   >
                     <Icon className="h-3.5 w-3.5" />
                     <span>{tab.label}</span>
-                  </button>
+                  </a>
                 );
               })}
 
@@ -410,7 +441,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
               {/* Standout Signature Action Tab */}
               <a
-                href="/batch-pipeline"
+                href={getToolPath('batch-pipeline')}
                 onClick={(e) => {
                   if (isPlainLeftClick(e)) {
                     e.preventDefault();
@@ -419,7 +450,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 }}
                 onMouseEnter={() => onPrefetchTool?.('batch-pipeline')}
                 onFocus={() => onPrefetchTool?.('batch-pipeline')}
-                className="pdfno-press ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-[0_2px_8px_rgba(229,50,45,0.22)] transition-colors duration-150 hover:bg-[#CC2621]"
+                className="pdfno-press ml-1 inline-flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-[12.5px] font-bold text-white shadow-[0_2px_8px_rgba(229,50,45,0.22)] transition-colors duration-150 hover:bg-[#CC2621] sm:min-h-[40px]"
               >
                 <Workflow className="h-3.5 w-3.5" />
                 <span>Batch Pipelines</span>
@@ -427,23 +458,23 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             </div>
 
             <div className="relative w-full lg:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A909E]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A909E] sm:h-3.5 sm:w-3.5" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search tools..."
                 aria-label="Search tools"
-                className="w-full rounded-lg border border-[#E5E8EF] bg-white py-1.5 pl-8 pr-8 text-[13px] text-[#181920] placeholder-[#8A909E] transition-colors focus:border-[#E5322D] focus:outline-none"
+                className="min-h-[44px] w-full rounded-lg border border-[#E5E8EF] bg-white py-2 pl-9 pr-9 text-[16px] text-[#181920] placeholder-[#8A909E] transition-colors focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:py-1.5 sm:pl-8 sm:pr-8 sm:text-[13px]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A909E] hover:text-[#181920]"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#8A909E] hover:text-[#181920]"
                   aria-label="Clear search"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
               )}
             </div>
@@ -451,7 +482,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </section>
 
         {/* Tool Grids */}
-        <div className="mt-8 space-y-11">
+        <div className="mt-6 space-y-8 sm:mt-8 sm:space-y-11">
           {normalizedQuery ? (
             <section className="animate-pdfno-fade-up">
               <div className="mb-3.5 flex items-baseline justify-between">
@@ -476,7 +507,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] md:grid-cols-3 lg:grid-cols-5">
                   {filteredTools.map((tool) => (
                     <ToolTile
                       key={tool.id}
@@ -485,6 +516,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                       onPrefetch={onPrefetchTool}
                     />
                   ))}
+                  {filteredTools.length % 2 === 1 && (
+                    <div aria-hidden="true" className="bg-white md:hidden" />
+                  )}
                   {Array.from({
                     length: (5 - (filteredTools.length % 5)) % 5,
                   }).map((_, i) => (
@@ -494,18 +528,21 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               )}
             </section>
           ) : (
-            <div key={activeCategory} className="animate-pdfno-fade-up space-y-11">
+            <div key={activeCategory} className="animate-pdfno-fade-up space-y-8 sm:space-y-11">
               {/* Compact Local Recent Tools Strip (Only visible once user has opened ≥1 tool) */}
               {activeCategory === 'all' && recentTools.length > 0 && (
-                <section aria-label="Recently used tools" className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-[#666B7A]">Recent:</span>
+                <section
+                  aria-label="Recently used tools"
+                  className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                >
+                  <span className="shrink-0 text-xs font-semibold text-[#666B7A]">Recent:</span>
                   {recentTools.map((tid) => {
                     const t = TOOL_MAP[tid];
                     if (!t) return null;
                     return (
                       <a
                         key={tid}
-                        href={`/${tid}`}
+                        href={getToolPath(tid)}
                         onClick={(e) => {
                           if (isPlainLeftClick(e)) {
                             e.preventDefault();
@@ -514,7 +551,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                         }}
                         onMouseEnter={() => onPrefetchTool?.(tid)}
                         onFocus={() => onPrefetchTool?.(tid)}
-                        className="pdfno-press group inline-flex items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                        className="pdfno-press group inline-flex min-h-[38px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-1.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
                       >
                         <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
                         <span>{t.title}</span>
@@ -524,18 +561,18 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </section>
               )}
 
-              {/* Most Used Tools — Exact 6-Column x 2-Row Balanced Spotlight (Above the Fold!) */}
+              {/* Most Used Tools — Crisp 2-Col Mobile / 6-Col Desktop Balanced Spotlight */}
               {activeCategory === 'all' && (
                 <section>
-                  <div className="mb-3.5 flex items-baseline justify-between">
-                    <h2 className="font-display text-[18px] font-bold text-[#181920]">
+                  <div className="mb-3 flex items-baseline justify-between sm:mb-3.5">
+                    <h2 className="font-display text-[17px] font-bold text-[#181920] sm:text-[18px]">
                       Most used tools
                     </h2>
                     <span className="hidden text-xs text-[#8A909E] sm:inline">
                       12 essentials · 100% browser-based
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                  <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] md:grid-cols-3 lg:grid-cols-6">
                     {MOST_USED_TOOLS.map((tool) => (
                       <ToolTile
                         key={tool.id}
@@ -548,7 +585,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </section>
               )}
 
-              {/* Categorized 5-Column Tool Grids with Clean White Filler Cells (Zero Dark Holes) */}
+              {/* Categorized 2-Col Mobile / 5-Col Desktop Tool Grids with Clean White Filler Cells */}
               {CATEGORY_META.filter(
                 (c) =>
                   c.id !== 'automate' &&
@@ -559,13 +596,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
                 return (
                   <section key={cat.id} className="pdfno-cv-section">
-                    <div className="mb-3.5">
-                      <h2 className="font-display text-[18px] font-bold text-[#181920]">
+                    <div className="mb-3 sm:mb-3.5">
+                      <h2 className="font-display text-[17px] font-bold text-[#181920] sm:text-[18px]">
                         {cat.label}
                       </h2>
-                      <p className="mt-0.5 text-[13px] text-[#666B7A]">{cat.subtitle}</p>
+                      <p className="mt-0.5 text-[12.5px] text-[#666B7A] sm:text-[13px]">{cat.subtitle}</p>
                     </div>
-                    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] md:grid-cols-3 lg:grid-cols-5">
                       {catTools.map((tool) => (
                         <ToolTile
                           key={tool.id}
@@ -574,6 +611,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                           onPrefetch={onPrefetchTool}
                         />
                       ))}
+                      {catTools.length % 2 === 1 && (
+                        <div aria-hidden="true" className="bg-white md:hidden" />
+                      )}
                       {Array.from({ length: remainder }).map((_, emptyIdx) => (
                         <div
                           key={`fill-${cat.id}-${emptyIdx}`}
@@ -588,10 +628,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
               {/* Swiss Architectural Batch Pipelines Feature Strip (Zero Gradients, Real Tool Tokens) */}
               {activeCategory === 'all' && (
-                <section className="pdfno-cv-section overflow-hidden rounded-2xl border border-[#242630] bg-[#181920] px-6 py-7 text-white sm:px-8">
-                  <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+                <section className="pdfno-cv-section overflow-hidden rounded-2xl border border-[#242630] bg-[#181920] px-5 py-6 text-white sm:px-8 sm:py-7">
+                  <div className="flex flex-col items-stretch justify-between gap-5 lg:flex-row lg:items-center lg:gap-6">
                     <div className="max-w-2xl">
-                      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-white [text-wrap:balance] sm:text-2xl">
+                      <h2 className="font-display text-[19px] font-extrabold tracking-[-0.02em] text-white [text-wrap:balance] sm:text-2xl">
                         Chain repeat PDF steps into one shareable link
                       </h2>
                       <p className="mt-2 text-[13.5px] leading-relaxed text-[#B4B9C6]">
@@ -630,7 +670,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
                       <a
-                        href="/batch-pipeline"
+                        href={getToolPath('batch-pipeline')}
                         onClick={(e) => {
                           if (isPlainLeftClick(e)) {
                             e.preventDefault();
@@ -639,7 +679,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                         }}
                         onMouseEnter={() => onPrefetchTool?.('batch-pipeline')}
                         onFocus={() => onPrefetchTool?.('batch-pipeline')}
-                        className="pdfno-press group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-5 py-3 font-display text-[13.5px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621]"
+                        className="pdfno-press group inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#E5322D] px-5 py-3 font-display text-[14px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621] sm:min-h-0 sm:w-auto sm:rounded-lg sm:text-[13.5px]"
                       >
                         <span>Build a Pipeline</span>
                         <ArrowRight className="h-4 w-4 transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
@@ -652,17 +692,17 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           )}
 
           {/* Why Choose PDFno? — Architectural Hairline Proof Grid */}
-          <section className="pdfno-cv-section border-t border-[#ECEEF2] pt-11">
+          <section className="pdfno-cv-section border-t border-[#ECEEF2] pt-9 sm:pt-11">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-              <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#181920] [text-wrap:balance]">
+              <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-[#181920] [text-wrap:balance] sm:text-2xl">
                 Why Choose PDFno?
               </h2>
               <span className="font-mono text-xs text-[#666B7A] tabular-nums">
                 {TOOLS.length} browser-local tools · 0 B uploaded
               </span>
             </div>
-            <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] md:grid-cols-3">
-              <div className="bg-white p-6">
+            <div className="mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#ECEEF2] bg-[#ECEEF2] sm:mt-6 md:grid-cols-3">
+              <div className="bg-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">01</span>
                   <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
@@ -677,7 +717,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   and Canvas. Files never touch a remote server.
                 </p>
               </div>
-              <div className="bg-white p-6">
+              <div className="bg-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">02</span>
                   <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
@@ -692,7 +732,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   from a local vault, and run searchable offline OCR.
                 </p>
               </div>
-              <div className="bg-white p-6">
+              <div className="bg-white p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-xs font-bold text-[#E5322D] tabular-nums">03</span>
                   <span className="font-mono text-[11px] font-medium text-[#666B7A] tabular-nums">
@@ -711,10 +751,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </section>
 
           {/* Built for College Students & Businesses — 1-Click Role Workflows + Share Links */}
-          <section className="pdfno-cv-section border-t border-[#ECEEF2] pt-11" data-testid="audience-workflows-section">
+          <section className="pdfno-cv-section border-t border-[#ECEEF2] pt-9 sm:pt-11" data-testid="audience-workflows-section">
             <div className="mb-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#181920]">
+                <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-[#181920] sm:text-2xl">
                   Built for students &amp; businesses
                 </h2>
                 <p className="mt-1 text-[13px] text-[#666B7A]">
@@ -722,45 +762,45 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </p>
               </div>
 
-              <div className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#F1F3F7] p-1">
+              <div className="grid w-full shrink-0 grid-cols-2 items-center gap-1 rounded-xl bg-[#F1F3F7] p-1 sm:inline-flex sm:w-auto sm:rounded-lg">
                 <button
                   type="button"
                   data-testid="audience-tab-students"
                   onClick={() => setAudienceTab('students')}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11.5px] font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-3.5 sm:text-xs ${
                     audienceTab === 'students'
                       ? 'bg-white text-[#181920] shadow-xs'
                       : 'text-[#525665] hover:text-[#181920]'
                   }`}
                 >
-                  <GraduationCap className="h-3.5 w-3.5 text-[#E5322D]" />
-                  <span>For College Students</span>
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#E5322D]" />
+                  <span>College Students</span>
                 </button>
                 <button
                   type="button"
                   data-testid="audience-tab-business"
                   onClick={() => setAudienceTab('business')}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11.5px] font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-3.5 sm:text-xs ${
                     audienceTab === 'business'
                       ? 'bg-white text-[#181920] shadow-xs'
                       : 'text-[#525665] hover:text-[#181920]'
                   }`}
                 >
-                  <Briefcase className="h-3.5 w-3.5 text-[#E5322D]" />
-                  <span>For Businesses &amp; Teams</span>
+                  <Briefcase className="h-3.5 w-3.5 shrink-0 text-[#E5322D]" />
+                  <span>Businesses &amp; Teams</span>
                 </button>
               </div>
             </div>
 
             <div
               key={audienceTab}
-              className="animate-pdfno-fade-up grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              className="animate-pdfno-fade-up grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
             >
               {AUDIENCE_WORKFLOWS[audienceTab].map((wf) => (
                 <div
                   key={wf.id}
                   onMouseEnter={() => onPrefetchTool?.(wf.toolId)}
-                  className="group flex flex-col justify-between rounded-xl border border-[#ECEEF2] bg-white p-5 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-[#D7DCE6] hover:bg-[#FAFBFD] hover:shadow-[0_8px_24px_-14px_rgba(24,25,32,0.14)]"
+                  className="group flex flex-col justify-between rounded-xl border border-[#ECEEF2] bg-white p-4 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-[#D7DCE6] hover:bg-[#FAFBFD] hover:shadow-[0_8px_24px_-14px_rgba(24,25,32,0.14)] sm:p-5"
                 >
                   <div>
                     <span className="font-display text-[11px] font-bold text-[#E5322D]">
@@ -773,7 +813,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                       {wf.summary}
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1F3F7] pt-3">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1F3F7] pt-2.5 sm:pt-3">
                     <a
                       href={getWorkflowHref(wf)}
                       onClick={(e) => {
@@ -783,7 +823,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                         }
                       }}
                       onFocus={() => onPrefetchTool?.(wf.toolId)}
-                      className="pdfno-press inline-flex items-center gap-1 font-display text-xs font-bold text-[#181920] transition-colors hover:text-[#E5322D]"
+                      className="pdfno-press inline-flex min-h-[44px] items-center gap-1 font-display text-xs font-bold text-[#181920] transition-colors hover:text-[#E5322D] sm:min-h-0"
                     >
                       <span>{wf.ctaLabel}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -796,7 +836,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                           ? 'Copy 1-click link for classmates'
                           : 'Copy 1-click link for Slack / Teams'
                       }
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#666B7A] transition-colors hover:bg-white hover:text-[#E5322D]"
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-[#666B7A] transition-colors hover:bg-white hover:text-[#E5322D] sm:min-h-0 sm:px-2"
                     >
                       {copiedWorkflowId === wf.id ? (
                         <>

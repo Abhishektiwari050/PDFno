@@ -510,7 +510,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
   const selectedCount = pages.filter((p) => p.selected).length;
 
   return (
-    <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+    <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
       <ProgressBarCard progress={progress} onCancel={() => abortRef.current?.abort()} />
 
       <input
@@ -527,7 +527,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
       />
 
       {/* Left/Center Canvas Stage */}
-      <div className="flex-1 bg-[#F6F7FA] p-5 sm:p-8">
+      <div className="flex-1 bg-[#F6F7FA] p-4 sm:p-8">
         <LargeFileMemoryNotice
           files={files}
           pageCount={pages.length || files.reduce((s, f) => s + (f.pageCount || 0), 0)}
@@ -553,7 +553,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => addMoreRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
               >
                 <Plus className="h-4 w-4" />
                 Add more PDFs
@@ -605,7 +605,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                             return next;
                           });
                         }}
-                        className="rounded-md border border-[#ECEEF2] p-1.5 text-[#33333B] hover:border-[#E5322D] disabled:opacity-35"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md border border-[#ECEEF2] p-1.5 text-[#33333B] hover:border-[#E5322D] disabled:opacity-35 sm:min-h-0 sm:min-w-0"
                         aria-label="Move earlier"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
@@ -620,7 +620,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                             return next;
                           });
                         }}
-                        className="rounded-md border border-[#ECEEF2] p-1.5 text-[#33333B] hover:border-[#E5322D] disabled:opacity-35"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md border border-[#ECEEF2] p-1.5 text-[#33333B] hover:border-[#E5322D] disabled:opacity-35 sm:min-h-0 sm:min-w-0"
                         aria-label="Move later"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
@@ -629,7 +629,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D] sm:min-h-0 sm:px-2"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Remove
@@ -648,8 +648,8 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
             <div className="mx-auto flex max-w-2xl flex-col items-center">
               {/* Bulk PDF Queue Bar for Crop */}
               <div className="mb-4 w-full rounded-xl border border-[#ECEEF2] bg-white p-3.5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-xs font-bold text-[#181920]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[#181920]">
                     {files.length > 1
                       ? `Bulk Crop Queue (${files.length} PDFs → ZIP)`
                       : `Cropping: ${activeCropFile.name}`}
@@ -657,10 +657,11 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => addMoreRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add More PDFs (Bulk)
+                    <span className="sm:hidden">Add PDFs</span>
+                    <span className="hidden sm:inline">Add More PDFs (Bulk)</span>
                   </button>
                 </div>
                 {files.length > 1 && (
@@ -672,7 +673,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                           setCropFileIdx(idx);
                           setCropPageIdx(0);
                         }}
-                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs ${
+                        className={`flex min-h-[38px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs sm:min-h-0 ${
                           idx === Math.min(cropFileIdx, files.length - 1)
                             ? 'border-[#E5322D] bg-[#FFF5F5] font-semibold text-[#181920]'
                             : 'border-[#ECEEF2] bg-[#FAFBFD] text-[#666B7A]'
@@ -686,7 +687,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                             e.stopPropagation();
                             setFiles((prev) => prev.filter((x) => x.id !== f.id));
                           }}
-                          className="hover:text-[#E5322D]"
+                          className="p-1 hover:text-[#E5322D] sm:p-0"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -701,7 +702,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                   type="button"
                   disabled={cropPageIdx === 0}
                   onClick={() => setCropPageIdx((p) => Math.max(0, p - 1))}
-                  className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] disabled:opacity-40"
+                  className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] disabled:opacity-40 sm:min-h-0"
                 >
                   Prev Page
                 </button>
@@ -712,7 +713,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                   type="button"
                   disabled={cropPageIdx >= (activeCropFile.pageCount || 1) - 1}
                   onClick={() => setCropPageIdx((p) => p + 1)}
-                  className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] disabled:opacity-40"
+                  className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] disabled:opacity-40 sm:min-h-0"
                 >
                   Next Page
                 </button>
@@ -769,12 +770,12 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
         {/* PAGE THUMBNAIL GRID (Mixer, Split, Extract, Remove, Rotate) */}
         {needsThumbnails && (
           <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-4 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => addMoreRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {tool.id === 'organize-pdf' ? 'Add Another PDF' : 'Add More PDFs (Bulk)'}
@@ -784,7 +785,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setPages((prev) => [...prev].reverse())}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       <ArrowUpDown className="h-3.5 w-3.5" />
                       Reverse Order
@@ -792,7 +793,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => insertBlankAfter(pages.length - 1)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       <FilePlus className="h-3.5 w-3.5" />
                       Insert Blank Page
@@ -805,21 +806,21 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setPages((p) => p.map((x, i) => ({ ...x, selected: i % 2 === 0 })))}
-                      className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       Select Odd
                     </button>
                     <button
                       type="button"
                       onClick={() => setPages((p) => p.map((x, i) => ({ ...x, selected: i % 2 === 1 })))}
-                      className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       Select Even
                     </button>
                     <button
                       type="button"
                       onClick={() => setPages((p) => p.map((x) => ({ ...x, selected: false })))}
-                      className="rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="min-h-[40px] rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       Clear Selection
                     </button>
@@ -831,7 +832,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => rotateAllPages(270)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Rotate All Left
@@ -839,7 +840,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => rotateAllPages(90)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] sm:min-h-0"
                     >
                       <RotateCw className="h-3.5 w-3.5" />
                       Rotate All Right
@@ -848,12 +849,12 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                 )}
               </div>
 
-              <span className="font-mono text-xs text-[#666B7A] tabular-nums">
+              <span className="shrink-0 font-mono text-xs text-[#666B7A] tabular-nums">
                 {pages.length} total pages
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
               {pages.map((pg, idx) => {
                 const selectable = tool.id === 'extract-pages' || tool.id === 'remove-pages';
                 const isMarkedRemove = tool.id === 'remove-pages' && pg.selected;
@@ -877,7 +878,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                       setDragIndex(null);
                     }}
                     onClick={() => selectable && togglePageSelection(idx)}
-                    className={`pdfno-thumb-card group relative flex flex-col overflow-hidden rounded-xl border bg-white p-3 transition-[border-color,background-color,opacity,box-shadow] duration-150 ${
+                    className={`pdfno-thumb-card group relative flex flex-col overflow-hidden rounded-xl border bg-white p-2.5 transition-[border-color,background-color,opacity,box-shadow] duration-150 sm:p-3 ${
                       selectable ? 'cursor-pointer' : ''
                     } ${
                       isMarkedRemove
@@ -934,8 +935,8 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
 
                     {/* Per-page controls for Mixer & Rotate */}
                     {(tool.id === 'organize-pdf' || tool.id === 'rotate-pdf') && (
-                      <div className="mt-2 flex items-center justify-between border-t border-[#EFEFF5] pt-2">
-                        <div className="flex items-center gap-1">
+                      <div className="mt-2 flex items-center justify-between gap-1 border-t border-[#EFEFF5] pt-2">
+                        <div className="flex items-center gap-0.5 sm:gap-1">
                           {tool.id === 'organize-pdf' && (
                             <>
                               <button
@@ -945,7 +946,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                                   e.stopPropagation();
                                   movePage(idx, idx - 1);
                                 }}
-                                className="rounded p-1 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920] disabled:opacity-30"
+                                className="rounded px-1.5 py-2 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920] disabled:opacity-30 sm:p-1"
                                 aria-label="Move left"
                               >
                                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -957,7 +958,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                                   e.stopPropagation();
                                   movePage(idx, idx + 1);
                                 }}
-                                className="rounded p-1 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920] disabled:opacity-30"
+                                className="rounded px-1.5 py-2 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920] disabled:opacity-30 sm:p-1"
                                 aria-label="Move right"
                               >
                                 <ArrowRight className="h-3.5 w-3.5" />
@@ -970,21 +971,21 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                               e.stopPropagation();
                               rotatePage(idx, 90);
                             }}
-                            className="rounded p-1 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#E5322D]"
+                            className="rounded px-1.5 py-2 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#E5322D] sm:p-1"
                             aria-label="Rotate 90 degrees"
                           >
                             <RotateCw className="h-3.5 w-3.5" />
                           </button>
                         </div>
                         {tool.id === 'organize-pdf' && (
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-0.5 sm:gap-1">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 duplicatePage(idx);
                               }}
-                              className="rounded p-1 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920]"
+                              className="rounded px-1.5 py-2 text-[#666B7A] hover:bg-[#F6F7FA] hover:text-[#181920] sm:p-1"
                               aria-label="Duplicate page"
                             >
                               <Copy className="h-3.5 w-3.5" />
@@ -995,7 +996,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                                 e.stopPropagation();
                                 setPages((prev) => prev.filter((_, i) => i !== idx));
                               }}
-                              className="rounded p-1 text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                              className="rounded px-1.5 py-2 text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D] sm:p-1"
                               aria-label="Delete page"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1013,7 +1014,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
       </div>
 
       {/* Right Configuration Rail (340px, iLovePDF Signature Pinned Crimson CTA) */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[340px] lg:border-l lg:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-6">
         <div>
           <h2 className="font-display text-lg font-extrabold text-[#181920]">{tool.title}</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#666B7A]">{tool.longDesc}</p>
@@ -1027,7 +1028,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                       key={m}
                       type="button"
                       onClick={() => setSplitMode(m)}
-                      className={`rounded-md py-1.5 text-xs font-semibold capitalize transition-colors ${
+                      className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold capitalize transition-colors sm:min-h-0 ${
                         splitMode === m ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                       }`}
                     >
@@ -1045,7 +1046,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                       type="text"
                       value={splitRangeText}
                       onChange={(e) => setSplitRangeText(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-sm text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                      className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:text-sm"
                     />
                   </div>
                 )}
@@ -1061,7 +1062,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                       max={Math.max(1, pages.length)}
                       value={splitInterval}
                       onChange={(e) => setSplitInterval(Math.max(1, Number(e.target.value)))}
-                      className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-sm text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                      className="mt-1.5 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-base text-[#181920] focus:border-[#E5322D] focus:outline-none sm:text-sm"
                     />
                   </div>
                 )}
@@ -1092,7 +1093,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                       onChange={(e) =>
                         setCropMargins((prev) => ({ ...prev, [side]: Number(e.target.value) / 100 }))
                       }
-                      className="mt-1 w-full accent-[#E5322D]"
+                      className="mt-1.5 h-6 w-full accent-[#E5322D]"
                     />
                   </div>
                 ))}
@@ -1105,7 +1106,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
                         key={opt}
                         type="button"
                         onClick={() => setCropApplyTo(opt)}
-                        className={`rounded-md py-1.5 text-xs font-semibold ${
+                        className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold sm:min-h-0 ${
                           cropApplyTo === opt ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                         }`}
                       >
@@ -1137,36 +1138,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="mt-8 space-y-2.5">
-          <PrimaryActionButton
-            label={
-              tool.id === 'merge-pdf'
-                ? `Merge ${files.length} PDFs`
-                : tool.id === 'split-pdf'
-                  ? files.length > 1
-                    ? `Bulk Split ${files.length} PDFs (ZIP)`
-                    : 'Split PDF'
-                  : tool.id === 'crop-pdf'
-                    ? files.length > 1
-                      ? `Bulk Crop ${files.length} PDFs (ZIP)`
-                      : 'Crop PDF'
-                    : tool.id === 'extract-pages'
-                      ? files.length > 1
-                        ? `Bulk Extract from ${files.length} PDFs (ZIP)`
-                        : `Extract ${selectedCount} Page${selectedCount === 1 ? '' : 's'}`
-                      : tool.id === 'remove-pages'
-                        ? files.length > 1
-                          ? `Bulk Trim ${files.length} PDFs (ZIP)`
-                          : `Remove ${selectedCount} Page${selectedCount === 1 ? '' : 's'}`
-                        : tool.id === 'rotate-pdf'
-                          ? files.length > 1
-                            ? `Bulk Save ${files.length} Rotated PDFs (ZIP)`
-                            : 'Save Rotated PDF'
-                          : 'Export Mixed PDF'
-            }
-            disabled={tool.id === 'merge-pdf' && files.length < 2}
-            onClick={handleExecute}
-          />
+        <div className="mt-5 flex flex-col gap-2.5 lg:mt-8">
           <button
             type="button"
             onClick={() => {
@@ -1174,10 +1146,41 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({
               setPages([]);
               setError(null);
             }}
-            className="w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920]"
+            className="order-1 min-h-[42px] w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920] lg:order-2 sm:min-h-0"
           >
             Choose different file
           </button>
+          <div className="sticky bottom-0 z-20 order-2 -mx-4 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:order-1 lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+            <PrimaryActionButton
+              label={
+                tool.id === 'merge-pdf'
+                  ? `Merge ${files.length} PDFs`
+                  : tool.id === 'split-pdf'
+                    ? files.length > 1
+                      ? `Bulk Split ${files.length} PDFs (ZIP)`
+                      : 'Split PDF'
+                    : tool.id === 'crop-pdf'
+                      ? files.length > 1
+                        ? `Bulk Crop ${files.length} PDFs (ZIP)`
+                        : 'Crop PDF'
+                      : tool.id === 'extract-pages'
+                        ? files.length > 1
+                          ? `Bulk Extract from ${files.length} PDFs (ZIP)`
+                          : `Extract ${selectedCount} Page${selectedCount === 1 ? '' : 's'}`
+                        : tool.id === 'remove-pages'
+                          ? files.length > 1
+                            ? `Bulk Trim ${files.length} PDFs (ZIP)`
+                            : `Remove ${selectedCount} Page${selectedCount === 1 ? '' : 's'}`
+                          : tool.id === 'rotate-pdf'
+                            ? files.length > 1
+                              ? `Bulk Save ${files.length} Rotated PDFs (ZIP)`
+                              : 'Save Rotated PDF'
+                            : 'Export Mixed PDF'
+              }
+              disabled={tool.id === 'merge-pdf' && files.length < 2}
+              onClick={handleExecute}
+            />
+          </div>
         </div>
       </aside>
     </div>

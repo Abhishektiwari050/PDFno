@@ -269,7 +269,7 @@ export const ImageStudioWorkspace: React.FC<{
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+    <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
       <ProgressBarCard progress={progress} />
       <canvas ref={origCanvasRef} className="hidden" />
       <input
@@ -286,21 +286,22 @@ export const ImageStudioWorkspace: React.FC<{
       />
 
       {/* Left Stage */}
-      <div className="flex flex-1 flex-col items-center justify-center bg-[#F6F7FA] p-6 sm:p-8">
+      <div className="flex flex-1 flex-col items-center justify-center bg-[#F6F7FA] p-4 sm:p-8">
         {tool.id === 'remove-bg' ? (
           <div className="w-full max-w-2xl space-y-4 text-center">
             <div className="rounded-xl border border-[#ECEEF2] bg-white p-3.5 text-left shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-display text-xs font-bold text-[#181920]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[#181920]">
                   {files.length > 1 ? `Bulk Cutout Queue (${files.length} images → ZIP)` : 'Staged Image'}
                 </span>
                 <button
                   type="button"
                   onClick={() => addMoreRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add More Images (Bulk)
+                  <span className="sm:hidden">Add Images</span>
+                  <span className="hidden sm:inline">Add More Images (Bulk)</span>
                 </button>
               </div>
               {files.length > 1 && (
@@ -309,7 +310,7 @@ export const ImageStudioWorkspace: React.FC<{
                     <div
                       key={f.id}
                       onClick={() => setActiveBgIdx(idx)}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                      className={`flex min-h-[38px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs sm:min-h-0 ${
                         idx === Math.min(activeBgIdx, files.length - 1)
                           ? 'border-[#E5322D] bg-[#FFF5F5] font-semibold text-[#181920]'
                           : 'border-[#ECEEF2] bg-[#FAFBFD] text-[#666B7A]'
@@ -323,7 +324,7 @@ export const ImageStudioWorkspace: React.FC<{
                           e.stopPropagation();
                           setFiles((prev) => prev.filter((x) => x.id !== f.id));
                         }}
-                        className="hover:text-[#E5322D]"
+                        className="p-1 hover:text-[#E5322D] sm:p-0"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -369,14 +370,14 @@ export const ImageStudioWorkspace: React.FC<{
                 <button
                   type="button"
                   onClick={() => addMoreRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#E5322D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Images
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
               {files.map((f) => (
                 <div key={f.id} className="rounded-xl border border-[#ECEEF2] bg-white p-3">
                   <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-[#F6F7FA]">
@@ -392,7 +393,7 @@ export const ImageStudioWorkspace: React.FC<{
                     <button
                       type="button"
                       onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                      className="text-[#666B7A] hover:text-[#E5322D]"
+                      className="p-2 text-[#666B7A] hover:text-[#E5322D] sm:p-1"
                       aria-label="Remove image"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -406,7 +407,7 @@ export const ImageStudioWorkspace: React.FC<{
       </div>
 
       {/* Right Rail */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[340px] lg:border-l lg:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-6">
         <div>
           <h2 className="font-display text-lg font-extrabold text-[#181920]">{tool.title}</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#666B7A]">{tool.longDesc}</p>
@@ -432,7 +433,7 @@ export const ImageStudioWorkspace: React.FC<{
                         key={fmt.label}
                         type="button"
                         onClick={() => setTargetMime(fmt.mime)}
-                        className={`rounded-md py-1.5 text-xs font-semibold ${
+                        className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold sm:min-h-0 ${
                           targetMime === fmt.mime ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                         }`}
                       >
@@ -456,7 +457,7 @@ export const ImageStudioWorkspace: React.FC<{
                       max={98}
                       value={Math.round(quality * 100)}
                       onChange={(e) => setQuality(Number(e.target.value) / 100)}
-                      className="mt-1 w-full accent-[#E5322D]"
+                      className="mt-1.5 h-6 w-full accent-[#E5322D]"
                     />
                   </div>
                 )}
@@ -471,7 +472,7 @@ export const ImageStudioWorkspace: React.FC<{
                       key={m}
                       type="button"
                       onClick={() => setResizeMode(m)}
-                      className={`rounded-md py-1.5 text-xs font-semibold capitalize ${
+                      className={`min-h-[40px] rounded-md py-1.5 text-xs font-semibold capitalize sm:min-h-0 ${
                         resizeMode === m ? 'bg-white text-[#E5322D] shadow-xs' : 'text-[#666B7A]'
                       }`}
                     >
@@ -491,7 +492,7 @@ export const ImageStudioWorkspace: React.FC<{
                       max={200}
                       value={percent}
                       onChange={(e) => setPercent(Number(e.target.value))}
-                      className="mt-1 w-full accent-[#E5322D]"
+                      className="mt-1.5 h-6 w-full accent-[#E5322D]"
                     />
                   </div>
                 ) : (
@@ -503,7 +504,7 @@ export const ImageStudioWorkspace: React.FC<{
                         min={16}
                         value={maxWidth}
                         onChange={(e) => setMaxWidth(Math.max(16, Number(e.target.value)))}
-                        className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-sm"
+                        className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-base sm:text-sm"
                       />
                     </div>
                     <div>
@@ -513,7 +514,7 @@ export const ImageStudioWorkspace: React.FC<{
                         min={16}
                         value={maxHeight}
                         onChange={(e) => setMaxHeight(Math.max(16, Number(e.target.value)))}
-                        className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-sm"
+                        className="mt-1 w-full rounded-lg border border-[#ECEEF2] px-3 py-2 font-mono text-base sm:text-sm"
                       />
                     </div>
                   </div>
@@ -546,7 +547,7 @@ export const ImageStudioWorkspace: React.FC<{
                     max={140}
                     value={tolerance}
                     onChange={(e) => setTolerance(Number(e.target.value))}
-                    className="mt-1 w-full accent-[#E5322D]"
+                    className="mt-1.5 h-6 w-full accent-[#E5322D]"
                   />
                 </div>
                 <div>
@@ -560,7 +561,7 @@ export const ImageStudioWorkspace: React.FC<{
                     max={60}
                     value={feather}
                     onChange={(e) => setFeather(Number(e.target.value))}
-                    className="mt-1 w-full accent-[#E5322D]"
+                    className="mt-1.5 h-6 w-full accent-[#E5322D]"
                   />
                 </div>
               </>
@@ -575,29 +576,31 @@ export const ImageStudioWorkspace: React.FC<{
           </div>
         </div>
 
-        <div className="mt-8 space-y-2.5">
-          <PrimaryActionButton
-            label={
-              tool.id === 'remove-bg'
-                ? files.length > 1
-                  ? `Bulk Export ${files.length} Transparent PNGs (ZIP)`
-                  : bgBytes
-                    ? 'Export Transparent PNG'
-                    : 'Computing Cutout...'
-                : files.length > 1
-                  ? `Bulk ${tool.title} (${files.length} Images → ZIP)`
-                  : `Run ${tool.title}`
-            }
-            disabled={tool.id === 'remove-bg' && files.length === 1 && !bgBytes}
-            onClick={handleExecute}
-          />
+        <div className="mt-5 flex flex-col gap-2.5 lg:mt-8">
           <button
             type="button"
             onClick={() => setFiles([])}
-            className="w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920]"
+            className="order-1 min-h-[42px] w-full rounded-lg py-2 text-xs font-medium text-[#666B7A] hover:text-[#181920] lg:order-2 sm:min-h-0"
           >
             Choose different images
           </button>
+          <div className="sticky bottom-0 z-20 order-2 -mx-4 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:order-1 lg:mx-0 lg:border-t-0 lg:bg-transparent lg:p-0">
+            <PrimaryActionButton
+              label={
+                tool.id === 'remove-bg'
+                  ? files.length > 1
+                    ? `Bulk Export ${files.length} Transparent PNGs (ZIP)`
+                    : bgBytes
+                      ? 'Export Transparent PNG'
+                      : 'Computing Cutout...'
+                  : files.length > 1
+                    ? `Bulk ${tool.title} (${files.length} Images → ZIP)`
+                    : `Run ${tool.title}`
+              }
+              disabled={tool.id === 'remove-bg' && files.length === 1 && !bgBytes}
+              onClick={handleExecute}
+            />
+          </div>
         </div>
       </aside>
     </div>

@@ -1,6 +1,6 @@
 import { ToolId } from '../types/pdfno';
 
-export type CookieConsentChoice = 'accepted' | 'essential';
+export type CookieConsentChoice = 'accepted' | 'declined' | 'essential';
 export type FunnelEventType =
   | 'landing'
   | 'tool_open'
@@ -31,7 +31,7 @@ export interface AnalyticsStore {
   consentStats: {
     promptsShown: number;
     accepted: number;
-    essential: number;
+    declined: number;
   };
   funnel: {
     landings: number;
@@ -78,7 +78,7 @@ function deleteCookie(name: string): void {
 
 function defaultStore(): AnalyticsStore {
   return {
-    consentStats: { promptsShown: 0, accepted: 0, essential: 0 },
+    consentStats: { promptsShown: 0, accepted: 0, declined: 0 },
     funnel: {
       landings: 0,
       toolOpens: 0,
@@ -98,12 +98,23 @@ function loadStore(): AnalyticsStore {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return defaultStore();
-    const parsed = JSON.parse(raw) as Partial<AnalyticsStore>;
+    const parsed = JSON.parse(raw) as Partial<AnalyticsStore> & {
+      consentStats?: {
+        promptsShown?: number;
+        accepted?: number;
+        declined?: number;
+        essential?: number;
+      };
+    };
+    const declinedCount =
+      parsed.consentStats?.declined !== undefined
+        ? parsed.consentStats.declined
+        : (parsed.consentStats?.essential ?? 0);
     return {
       consentStats: {
         promptsShown: parsed.consentStats?.promptsShown ?? 0,
         accepted: parsed.consentStats?.accepted ?? 0,
-        essential: parsed.consentStats?.essential ?? 0,
+        declined: declinedCount,
       },
       funnel: {
         landings: parsed.funnel?.landings ?? 0,
@@ -164,7 +175,7 @@ function sendOptionalBeacon(event: FunnelEventType, payload: Record<string, unkn
 
 export function getCookieConsent(): CookieConsentChoice | null {
   const val = readCookie(CONSENT_COOKIE);
-  if (val === 'accepted' || val === 'essential') return val;
+  if (val === 'accepted' || val === 'declined' || val === 'essential') return val;
   return null;
 }
 
@@ -180,13 +191,14 @@ export function setCookieConsent(choice: CookieConsentChoice): void {
   if (choice === 'accepted') {
     store.consentStats.accepted += 1;
     ensureSessionCookies();
+    saveStore(store);
+    sendOptionalBeacon('landing', { consentChoice: choice });
   } else {
-    store.consentStats.essential += 1;
+    store.consentStats.declined += 1;
     deleteCookie(SESSION_COOKIE);
     deleteCookie(VISITS_COOKIE);
+    saveStore(store);
   }
-  saveStore(store);
-  sendOptionalBeacon('landing', { consentChoice: choice });
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('pdfno:consent-change', { detail: { choice } }));
   }
@@ -199,7 +211,10 @@ export function getActiveCookies(): Array<{ name: string; value: string; purpose
     rows.push({
       name: CONSENT_COOKIE,
       value: consent,
-      purpose: 'Remembers your cookie preference (180 days)',
+      purpose:
+        consent === 'accepted'
+          ? 'Remembers your cookie consent (180 days)'
+          : 'Remembers that you declined optional cookies (180 days)',
     });
   }
   const sid = readCookie(SESSION_COOKIE);

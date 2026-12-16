@@ -145,16 +145,17 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
       aria-label="PDFno Help, Open Source & Contact"
       data-testid="info-center-modal"
       onClick={onClose}
-      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#181920]/45 p-4 backdrop-blur-[2px]"
+      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#181920]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-pdfno-modal flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#ECEEF2] bg-white shadow-2xl"
+        className="animate-pdfno-sheet pb-safe flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#ECEEF2] bg-white shadow-2xl sm:max-h-[88dvh] sm:rounded-2xl sm:pb-0"
       >
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#ECEEF2] px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#ECEEF2] px-5 pb-3.5 pt-3 sm:gap-4 sm:px-6 sm:py-4">
           <div>
-            <h2 className="font-display text-lg font-extrabold tracking-[-0.02em] text-[#181920]">
+            <h2 className="font-display text-base font-extrabold tracking-[-0.02em] text-[#181920] sm:text-lg">
               Open Source, Help &amp; Contact
             </h2>
             <p className="mt-0.5 text-xs text-[#666B7A]">
@@ -166,7 +167,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-[#666B7A] transition-colors hover:bg-[#F3F4F8] hover:text-[#181920]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F3F4F8] hover:text-[#181920] sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" />
           </button>
@@ -176,7 +177,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
         <div
           role="tablist"
           aria-label="Help, legal, and open source sections"
-          className="flex flex-wrap gap-1.5 border-b border-[#ECEEF2] bg-[#FAFBFD] px-6 py-2.5"
+          className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto border-b border-[#ECEEF2] bg-[#FAFBFD] px-5 py-2 sm:flex-wrap sm:px-6 sm:py-2.5"
         >
           {TABS.map(({ id, label, icon: Icon }) => {
             const active = tab === id;
@@ -188,7 +189,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                 aria-selected={active}
                 data-testid={`info-tab-${id}`}
                 onClick={() => onChangeTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 ${
                   active
                     ? 'bg-[#181920] text-white'
                     : 'text-[#525665] hover:bg-white hover:text-[#181920]'
@@ -202,7 +203,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-[#373A46]">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-sm leading-relaxed text-[#373A46] sm:px-6 sm:py-5">
           {tab === 'faq' && (
             <div className="space-y-2.5">
               {FAQ_ITEMS.map((item, idx) => {
@@ -216,7 +217,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                       type="button"
                       onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
                       aria-expanded={isOpen}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                      className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 py-3 text-left sm:min-h-0"
                     >
                       <span className="font-display text-[13.5px] font-bold text-[#181920]">
                         {item.q}
@@ -441,7 +442,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                 feedback below (please don&apos;t include confidential personal data):
               </p>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(
                   [
                     { id: 'bug', label: 'Bug Report' },
@@ -453,7 +454,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setReportType(opt.id)}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:min-h-0 ${
                       reportType === opt.id
                         ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                         : 'border-[#E5E8EF] bg-[#FAFBFD] text-[#4A4E5A] hover:border-[#CBD0DC]'
@@ -475,7 +476,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   id="pdfno-feedback-tool"
                   value={selectedTool}
                   onChange={(e) => setSelectedTool(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#E5E8EF] bg-white px-3 py-2 text-xs font-medium text-[#181920] focus:border-[#E5322D] focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E5E8EF] bg-white px-3 py-2 text-base font-medium text-[#181920] focus:border-[#E5322D] focus:outline-none sm:min-h-0 sm:text-xs"
                 >
                   <option value="general">General / Homepage</option>
                   {TOOLS.map((t) => (
@@ -499,15 +500,15 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Example: A 40-page scanned PDF took long to compress on iPhone Safari, or I'd love a tool to add Bates numbering..."
-                  className="mt-1.5 w-full rounded-xl border border-[#E5E8EF] bg-white px-3.5 py-2.5 text-xs leading-relaxed text-[#181920] placeholder:text-[#989EAA] focus:border-[#E5322D] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[#E5E8EF] bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#181920] placeholder:text-[#989EAA] focus:border-[#E5322D] focus:outline-none sm:text-xs"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="flex flex-col flex-wrap items-stretch gap-2.5 pt-1 sm:flex-row sm:items-center">
                 <a
                   href={mailtoHref}
                   data-testid="send-feedback-email-btn"
-                  className="pdfno-press inline-flex items-center gap-2 rounded-xl bg-[#E5322D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#CC2621]"
+                  className="pdfno-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#E5322D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#CC2621] sm:min-h-0"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   Email Abhishek
@@ -516,7 +517,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   href={githubIssueHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pdfno-press inline-flex items-center gap-2 rounded-xl border border-[#181920] bg-[#181920] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2B2D38]"
+                  className="pdfno-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#181920] bg-[#181920] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2B2D38] sm:min-h-0"
                 >
                   <Code2 className="h-3.5 w-3.5" />
                   Open GitHub Issue
@@ -525,7 +526,7 @@ export const InfoCenterModal: React.FC<InfoCenterModalProps> = ({
                   type="button"
                   data-testid="copy-feedback-report-btn"
                   onClick={handleCopyReport}
-                  className="pdfno-press inline-flex items-center gap-2 rounded-xl border border-[#E5E8EF] bg-white px-4 py-2.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D]"
+                  className="pdfno-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E5E8EF] bg-white px-4 py-2.5 text-xs font-semibold text-[#181920] transition-colors hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0"
                 >
                   {copiedReport ? (
                     <>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { isMacPlatform } from '../data/shortcuts';
 import { TOOL_MAP } from '../data/tools';
+import { getHomePath, getToolPath } from '../engines/router';
 import { usePWAInstall } from '../hooks/usePWA';
 import { ToolId } from '../types/pdfno';
 import { PdfnoBrandMark, ToolIcon } from './ToolIcon';
@@ -255,6 +256,16 @@ export const Header: React.FC<HeaderProps> = ({
     setMobileMenuOpen(false);
   }, [activeTool]);
 
+  // Lock background page scroll while mobile navigation drawer or iOS guide is open
+  useEffect(() => {
+    if (!mobileMenuOpen && !showIOSGuide) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen, showIOSGuide]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -307,11 +318,11 @@ export const Header: React.FC<HeaderProps> = ({
       <header className="sticky top-0 z-40 transform-gpu border-b border-[#ECEEF2] bg-white/95 backdrop-blur-md">
         <div
           ref={navContainerRef}
-          className="relative mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+          className="relative mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 sm:h-16 sm:gap-6 sm:px-6 lg:px-8"
         >
           {/* Zone 1: Official PDFno Branding (exact crimson mark + crimson PDFno wordmark) */}
           <a
-            href="/"
+            href={getHomePath()}
             onClick={(e) => {
               if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
                 e.preventDefault();
@@ -323,8 +334,8 @@ export const Header: React.FC<HeaderProps> = ({
             className="pdfno-press group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md py-1 text-left transition-opacity duration-150 hover:opacity-90"
             aria-label="PDFno Home"
           >
-            <PdfnoBrandMark className="h-8 w-8 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
-            <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#E5322D]">
+            <PdfnoBrandMark className="h-7 w-7 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] sm:h-8 sm:w-8" />
+            <span className="font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#E5322D] sm:text-[22px]">
               PDFno
             </span>
           </a>
@@ -439,8 +450,9 @@ export const Header: React.FC<HeaderProps> = ({
                                 style={{ '--stagger': stagger } as React.CSSProperties}
                               >
                                 <a
-                                  href={`/${tid}`}
+                                  href={getToolPath(tid)}
                                   role="menuitem"
+                                  aria-current={isActive ? 'page' : undefined}
                                   onClick={(e) => {
                                     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
                                       e.preventDefault();
@@ -489,7 +501,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {activeMenuConfig.footerTip.label}
                       </span>
                       <a
-                        href={`/${activeMenuConfig.footerTip.toolId}`}
+                        href={getToolPath(activeMenuConfig.footerTip.toolId)}
                         onClick={(e) => {
                           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
                             e.preventDefault();
@@ -509,7 +521,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
 
-          {/* Zone 3: Crisp Search Trigger (always accessible) + Offline Install CTA */}
+          {/* Zone 3: Crisp Aligned Search Trigger + Offline Install CTA + Mobile Menu */}
           <div className="flex shrink-0 items-center gap-2">
             {(() => {
               const showInstallCta = !isInstalled && (isInstallable || isIOS);
@@ -520,11 +532,11 @@ export const Header: React.FC<HeaderProps> = ({
                     data-testid="header-search-btn"
                     onClick={onOpenSearch}
                     aria-label="Search PDF tools"
-                    className={`pdfno-press inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#F6F7FA] py-2 text-[13px] font-medium text-[#4A4E5A] transition-colors duration-150 hover:border-[#CFD4DF] hover:bg-white hover:text-[#181920] ${
-                      showInstallCta ? 'gap-2 px-2.5 md:px-3.5' : 'gap-2.5 px-3 sm:px-3.5'
+                    className={`pdfno-press inline-flex h-10 w-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[#E5E8EF] bg-[#F6F7FA] text-[13px] font-medium text-[#4A4E5A] transition-colors duration-150 hover:border-[#CFD4DF] hover:bg-white hover:text-[#181920] sm:h-auto sm:w-auto sm:py-2 ${
+                      showInstallCta ? 'md:gap-2 md:px-3.5' : 'sm:gap-2.5 sm:px-3.5'
                     }`}
                   >
-                    <Search className="h-3.5 w-3.5 text-[#8A909E]" />
+                    <Search className="h-4 w-4 text-[#666B7A] sm:h-3.5 sm:w-3.5 sm:text-[#8A909E]" />
                     <span className={showInstallCta ? 'hidden md:inline' : 'hidden sm:inline'}>
                       Search PDF tools
                     </span>
@@ -541,19 +553,21 @@ export const Header: React.FC<HeaderProps> = ({
                     <button
                       type="button"
                       onClick={install}
-                      className="pdfno-press inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-[13px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621]"
+                      className="pdfno-press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 text-[12.5px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621] sm:h-auto sm:gap-2 sm:px-3.5 sm:py-2 sm:text-[13px]"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      <span>Install App</span>
+                      <span className="hidden min-[400px]:inline">Install App</span>
+                      <span className="min-[400px]:hidden">Install</span>
                     </button>
                   ) : !isInstalled && isIOS ? (
                     <button
                       type="button"
                       onClick={() => setShowIOSGuide(true)}
-                      className="pdfno-press inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E5322D] px-3.5 py-2 text-[13px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621]"
+                      className="pdfno-press inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E5322D] px-3 text-[12.5px] font-bold text-white transition-colors duration-150 hover:bg-[#CC2621] sm:h-auto sm:gap-2 sm:px-3.5 sm:py-2 sm:text-[13px]"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      <span>Install App</span>
+                      <span className="hidden min-[400px]:inline">Install App</span>
+                      <span className="min-[400px]:hidden">Install</span>
                     </button>
                   ) : null}
                 </>
@@ -565,24 +579,24 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="pdfno-press inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E8EF] text-[#373A46] transition-colors hover:bg-[#F6F7FA] lg:hidden"
+              className="pdfno-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E8EF] bg-white text-[#373A46] transition-colors hover:bg-[#F6F7FA] lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
 
-        {/* Responsive Mobile Drawer with Smooth GPU Entrance */}
+        {/* Responsive Mobile Drawer (Fixed Below Sticky Header — Zero Layout Push) */}
         {mobileMenuOpen && (
           <>
             <div
               aria-hidden="true"
               onClick={() => setMobileMenuOpen(false)}
-              className="animate-pdfno-backdrop fixed inset-x-0 bottom-0 top-16 z-30 bg-[#181920]/30 backdrop-blur-[1px] lg:hidden"
+              className="animate-pdfno-backdrop fixed inset-x-0 bottom-0 top-14 z-30 bg-[#181920]/35 backdrop-blur-[2px] sm:top-16 lg:hidden"
             />
             <div
               data-testid="mobile-nav-drawer"
-              className="animate-pdfno-drawer relative z-40 max-h-[75vh] overflow-y-auto border-t border-[#ECEEF2] bg-white px-4 py-5 shadow-xl lg:hidden"
+              className="animate-pdfno-drawer pb-safe fixed inset-x-0 top-14 z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-t border-[#ECEEF2] bg-white px-4 pt-4 shadow-xl sm:top-16 sm:max-h-[calc(100dvh-4rem)] lg:hidden"
             >
               <button
                 type="button"
@@ -590,49 +604,67 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileMenuOpen(false);
                   onOpenSearch();
                 }}
-                className="mb-5 flex w-full items-center justify-between gap-2 rounded-xl border border-[#E5E8EF] bg-[#F6F7FA] px-3.5 py-2.5 text-left text-xs font-medium text-[#525665] transition-colors hover:border-[#CFD4DF] hover:bg-white hover:text-[#181920]"
+                className="pdfno-press mb-5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#E5E8EF] bg-[#F6F7FA] px-3.5 py-2.5 text-left text-[13px] font-medium text-[#525665] transition-colors hover:border-[#CFD4DF] hover:bg-white hover:text-[#181920]"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Search className="h-3.5 w-3.5 text-[#8A909E]" />
+                <span className="inline-flex items-center gap-2.5">
+                  <Search className="h-4 w-4 text-[#666B7A]" />
                   <span>Search all 38 PDF &amp; image tools...</span>
                 </span>
-                <kbd className="rounded border border-[#E2E5EC] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#666B7A]">
+                <kbd className="hidden rounded border border-[#E2E5EC] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#666B7A] sm:inline">
                   {modKey}
                 </kbd>
               </button>
 
-              <div className="space-y-5">
-                {NAV_MENUS.slice(0, 4).map((group) => (
-                  <div key={group.key}>
-                    <div className="mb-2 text-xs font-bold text-[#666B7A]">
-                      {group.label}
+              <div className="space-y-5 pb-5">
+                {NAV_MENUS.slice(0, 4).map((group) => {
+                  const groupTools = group.columns.flatMap((c) => c.tools);
+                  return (
+                    <div key={group.key}>
+                      <div className="mb-2 text-xs font-bold text-[#666B7A]">
+                        {group.label}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {groupTools.map((tid, idx) => {
+                          const t = TOOL_MAP[tid];
+                          if (!t) return null;
+                          const isOddTrailing =
+                            groupTools.length % 2 === 1 && idx === groupTools.length - 1;
+                          return (
+                            <a
+                              key={tid}
+                              href={getToolPath(tid)}
+                              aria-current={activeTool === tid ? 'page' : undefined}
+                              onClick={(e) => {
+                                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                                  e.preventDefault();
+                                  handlePickTool(tid);
+                                }
+                              }}
+                              className={`pdfno-press group flex min-h-[48px] items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                                isOddTrailing ? 'col-span-2' : ''
+                              } ${
+                                activeTool === tid
+                                  ? 'border-[#E5322D]/25 bg-[#FFF1F1]'
+                                  : 'border-[#F1F3F7] bg-[#FAFBFD] hover:border-[#E5E8EF] hover:bg-white'
+                              }`}
+                            >
+                              <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
+                              <span
+                                className={`line-clamp-2 font-display text-[12.5px] font-semibold leading-tight ${
+                                  activeTool === tid
+                                    ? 'text-[#E5322D]'
+                                    : 'text-[#181920] group-hover:text-[#E5322D]'
+                                }`}
+                              >
+                                {t.title}
+                              </span>
+                            </a>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                      {group.columns.flatMap((c) => c.tools).map((tid) => {
-                        const t = TOOL_MAP[tid];
-                        if (!t) return null;
-                        return (
-                          <a
-                            key={tid}
-                            href={`/${tid}`}
-                            onClick={(e) => {
-                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-                                e.preventDefault();
-                                handlePickTool(tid);
-                              }
-                            }}
-                            className="pdfno-press group flex items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-[#F6F7FA]"
-                          >
-                            <ToolIcon name={t.iconName} bg={t.iconBg} size="sm" />
-                            <span className="font-display text-sm font-semibold text-[#181920] group-hover:text-[#E5322D]">
-                              {t.title}
-                            </span>
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {/* Automate & Batch Workflows */}
                 {TOOL_MAP['batch-pipeline'] && (
@@ -641,21 +673,26 @@ export const Header: React.FC<HeaderProps> = ({
                       Automate &amp; Workflows
                     </div>
                     <a
-                      href="/batch-pipeline"
+                      href={getToolPath('batch-pipeline')}
+                      aria-current={activeTool === 'batch-pipeline' ? 'page' : undefined}
                       onClick={(e) => {
                         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
                           e.preventDefault();
                           handlePickTool('batch-pipeline');
                         }
                       }}
-                      className="pdfno-press group flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-[#F6F7FA]"
+                      className={`pdfno-press group flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                        activeTool === 'batch-pipeline'
+                          ? 'border-[#E5322D]/25 bg-[#FFF1F1]'
+                          : 'border-[#F1F3F7] bg-[#FAFBFD] hover:border-[#E5E8EF] hover:bg-white'
+                      }`}
                     >
                       <ToolIcon
                         name={TOOL_MAP['batch-pipeline'].iconName}
                         bg={TOOL_MAP['batch-pipeline'].iconBg}
                         size="sm"
                       />
-                      <span className="font-display text-sm font-semibold text-[#181920] group-hover:text-[#E5322D]">
+                      <span className="font-display text-[13px] font-semibold text-[#181920] group-hover:text-[#E5322D]">
                         {TOOL_MAP['batch-pipeline'].title}
                       </span>
                     </a>
@@ -667,19 +704,20 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </header>
 
-      {/* iOS Safari Install Guide Modal */}
+      {/* iOS Safari Install Guide (Bottom Sheet on Mobile, Dialog on Desktop) */}
       {showIOSGuide && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Install PDFno on iOS"
           onClick={() => setShowIOSGuide(false)}
-          className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+          className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-pdfno-modal w-full max-w-sm rounded-xl border border-[#ECEEF2] bg-white p-6 shadow-xl"
+            className="animate-pdfno-sheet pb-safe w-full max-w-sm rounded-t-2xl border border-[#ECEEF2] bg-white p-5 pt-3 shadow-xl sm:rounded-2xl sm:p-6"
           >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#181920]">
                 Install PDFno on iOS
@@ -687,7 +725,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="rounded-lg p-1.5 text-[#666B7A] hover:bg-[#F6F7FA]"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-[#666B7A] hover:bg-[#F6F7FA] sm:h-8 sm:w-8"
                 aria-label="Close dialog"
               >
                 <X className="h-4 w-4" />
@@ -701,7 +739,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="pdfno-press mt-5 w-full rounded-lg bg-[#E5322D] py-2.5 text-sm font-bold text-white hover:bg-[#CC2621]"
+              className="pdfno-press mt-5 min-h-[48px] w-full rounded-xl bg-[#E5322D] py-2.5 text-sm font-bold text-white hover:bg-[#CC2621] sm:min-h-0 sm:rounded-lg"
             >
               Got it
             </button>

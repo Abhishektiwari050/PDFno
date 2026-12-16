@@ -21,15 +21,49 @@
     scroll-behavior: smooth;
     color: var(--color-ink);
     background-color: var(--color-canvas);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
 
+  /* Zero 300ms tap delay & clean native tap feedback across touch devices */
+  a, button, input, select, textarea, label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Safe-area bottom padding utility for notched iOS/Android screens */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* Smooth momentum horizontal scrolling with hidden scrollbar chrome */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Crisp WCAG AA focus ring */
@@ -50,7 +84,7 @@
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-/* Hardware-accelerated compositor-only micro-interactions (transform & opacity only) */
+/* Hardware-accelerated compositor-only 60/120Hz micro-interactions (transform & opacity only) */
 @keyframes pdfno-dropdown-in {
   0% {
     opacity: 0;
@@ -98,11 +132,11 @@
 @keyframes pdfno-view-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale3d(0.996, 0.996, 1);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -131,11 +165,33 @@
 @keyframes pdfno-modal-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale3d(0.975, 0.975, 1);
+    transform: translate3d(0, 10px, 0) scale3d(0.978, 0.978, 1);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes pdfno-sheet-up {
+  0% {
+    opacity: 0.6;
+    transform: translate3d(0, 28px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pdfno-slide-over-in {
+  0% {
+    opacity: 0.7;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -160,7 +216,7 @@
 }
 
 .animate-pdfno-dropdown {
-  animation: pdfno-dropdown-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pdfno-dropdown-in 185ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transform-origin: top center;
   will-change: transform, opacity;
   backface-visibility: hidden;
@@ -174,60 +230,91 @@
 }
 
 .animate-pdfno-menu-swap {
-  animation: pdfno-menu-swap 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pdfno-menu-swap 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 .animate-pdfno-menu-item {
-  animation: pdfno-menu-item-in 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 14ms);
+  animation: pdfno-menu-item-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 12ms);
   will-change: transform, opacity;
 }
 
 .animate-pdfno-view-in {
-  animation: pdfno-view-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pdfno-view-in 195ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .animate-pdfno-breadcrumb {
-  animation: pdfno-breadcrumb-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pdfno-breadcrumb-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 .animate-pdfno-fade-up {
-  animation: pdfno-fade-up 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pdfno-fade-up 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 .animate-pdfno-modal {
-  animation: pdfno-modal-in 195ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pdfno-modal-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.animate-pdfno-sheet {
+  animation: pdfno-sheet-up 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.animate-pdfno-slide-over {
+  animation: pdfno-slide-over-in 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.animate-pdfno-sheet-drawer {
+  animation: pdfno-sheet-up 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+@media (min-width: 640px) {
+  .animate-pdfno-sheet {
+    animation: pdfno-modal-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .animate-pdfno-sheet-drawer {
+    animation: pdfno-slide-over-in 210ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
 }
 
 .animate-pdfno-backdrop {
-  animation: pdfno-backdrop-in 160ms ease-out forwards;
+  animation: pdfno-backdrop-in 150ms ease-out forwards;
   will-change: opacity;
 }
 
 .animate-pdfno-drawer {
-  animation: pdfno-drawer-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pdfno-drawer-in 185ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .pdfno-glide-bar {
   transform-origin: left center;
   transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 150ms ease-out;
+    transform 195ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 145ms ease-out;
   will-change: transform, opacity;
 }
 
 .pdfno-press {
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+  backface-visibility: hidden;
 }
 
 .pdfno-press:active {
-  transform: scale3d(0.982, 0.982, 1);
+  transform: scale3d(0.978, 0.978, 1);
 }
 
 /* Skip offscreen layout & paint work during 60/120Hz scrolling */

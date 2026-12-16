@@ -14,6 +14,7 @@ import { BUILTIN_RECIPES, encodeRecipeForUrl } from '../../data/pipelineRecipes'
 import { trackShare } from '../../engines/analytics';
 import { runBatchPipeline } from '../../engines/pdfCore';
 import { fileToLoadedFile, formatBytes, generateSamplePdf, makeId } from '../../engines/pdfUtils';
+import { getToolPath, getToolShareUrl, replaceCleanPath } from '../../engines/router';
 import {
   LoadedFile,
   PipelineRecipe,
@@ -91,15 +92,7 @@ function saveRecipesSafe(recipes: PipelineRecipe[]): boolean {
 
 function decodeRecipeFromUrl(): { name: string; steps: PipelineStep[] } | null {
   if (typeof window === 'undefined') return null;
-  const searchParams = new URLSearchParams(window.location.search || '');
-  let raw = searchParams.get('recipe');
-  if (!raw) {
-    const hash = window.location.hash || '';
-    const qIdx = hash.indexOf('?');
-    if (qIdx !== -1) {
-      raw = new URLSearchParams(hash.slice(qIdx + 1)).get('recipe');
-    }
-  }
+  const raw = new URLSearchParams(window.location.search || '').get('recipe');
   if (!raw) return null;
   try {
     const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
@@ -163,9 +156,9 @@ export const PipelineWorkspace: React.FC<{
     const targetName = customName ?? (recipeName.trim() || 'PDFno Custom Workflow');
     const targetSteps = customSteps ?? steps;
     const token = encodeRecipeForUrl(targetName, targetSteps);
-    const nextPath = `/batch-pipeline?recipe=${token}`;
-    const shareUrl = `${window.location.origin}${nextPath}`;
-    window.history.replaceState(null, '', nextPath);
+    const nextPath = getToolPath('batch-pipeline', `recipe=${token}`);
+    const shareUrl = getToolShareUrl('batch-pipeline', `recipe=${token}`);
+    replaceCleanPath(nextPath);
     setCopiedShareUrl(shareUrl);
     trackShare('batch-pipeline', 'pipeline-recipe-link');
     try {
@@ -270,7 +263,7 @@ export const PipelineWorkspace: React.FC<{
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-116px)] flex-col lg:flex-row">
+    <div className="flex min-h-[calc(100dvh-108px)] flex-col lg:flex-row">
       <ProgressBarCard progress={progress} onCancel={() => abortRef.current?.abort()} />
 
       <input
@@ -287,7 +280,7 @@ export const PipelineWorkspace: React.FC<{
       />
 
       {/* Main Pipeline Canvas */}
-      <div className="flex-1 bg-[#F6F7FA] p-5 sm:p-8">
+      <div className="flex-1 bg-[#F6F7FA] p-4 sm:p-8">
         <div className="mx-auto max-w-4xl space-y-6">
           {sharedBannerName && (
             <div className="animate-pdfno-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE0E8] bg-white px-5 py-3.5 text-xs text-[#181920] shadow-[0_1px_2px_rgba(24,25,32,0.04)]">
@@ -320,7 +313,7 @@ export const PipelineWorkspace: React.FC<{
                   Drop one or more PDFs to run sequentially through your pipeline below.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <button
                   type="button"
                   onClick={async () => {
@@ -330,7 +323,7 @@ export const PipelineWorkspace: React.FC<{
                     ]);
                     setFiles([s1, s2]);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-2 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D]"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-2 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0 sm:flex-initial"
                 >
                   <FileText className="h-3.5 w-3.5 text-[#666B7A]" />
                   Load 2 Sample PDFs
@@ -338,7 +331,7 @@ export const PipelineWorkspace: React.FC<{
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E]"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E5322D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C8231E] sm:min-h-0 sm:flex-initial"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   Select PDFs
@@ -351,17 +344,17 @@ export const PipelineWorkspace: React.FC<{
                 {files.map((f) => (
                   <div
                     key={f.id}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-1.5 text-xs"
+                    className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-1.5 text-xs sm:min-h-0"
                   >
                     <FileText className="h-3.5 w-3.5 text-[#E5322D]" />
-                    <span className="max-w-[180px] truncate font-semibold text-[#181920]">{f.name}</span>
+                    <span className="max-w-[160px] truncate font-semibold text-[#181920] sm:max-w-[180px]">{f.name}</span>
                     <span className="font-mono text-[11px] text-[#666B7A] tabular-nums">
                       {formatBytes(f.sizeBytes)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                      className="text-[#666B7A] hover:text-[#E5322D]"
+                      className="p-1 text-[#666B7A] hover:text-[#E5322D] sm:p-0"
                       aria-label="Remove file"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -419,7 +412,7 @@ export const PipelineWorkspace: React.FC<{
                           type="button"
                           disabled={idx === 0}
                           onClick={() => moveStep(idx, -1)}
-                          className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#181920] disabled:opacity-30"
+                          className="rounded p-2 text-[#666B7A] hover:bg-white hover:text-[#181920] disabled:opacity-30 sm:p-1"
                           aria-label="Move step up"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
@@ -428,7 +421,7 @@ export const PipelineWorkspace: React.FC<{
                           type="button"
                           disabled={idx === steps.length - 1}
                           onClick={() => moveStep(idx, 1)}
-                          className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#181920] disabled:opacity-30"
+                          className="rounded p-2 text-[#666B7A] hover:bg-white hover:text-[#181920] disabled:opacity-30 sm:p-1"
                           aria-label="Move step down"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
@@ -436,7 +429,7 @@ export const PipelineWorkspace: React.FC<{
                         <button
                           type="button"
                           onClick={() => setSteps((prev) => prev.filter((s) => s.id !== step.id))}
-                          className="rounded p-1 text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D]"
+                          className="rounded p-2 text-[#666B7A] hover:bg-[#FFF5F5] hover:text-[#E5322D] sm:p-1"
                           aria-label="Remove step"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -446,13 +439,13 @@ export const PipelineWorkspace: React.FC<{
 
                     {/* Step-Specific Inline Controls */}
                     {step.enabled && step.type === 'rotate' && (
-                      <div className="mt-3 flex items-center gap-2 pl-7">
+                      <div className="mt-3 flex items-center gap-2 pl-2 sm:pl-7">
                         {[90, 180, 270].map((a) => (
                           <button
                             key={a}
                             type="button"
                             onClick={() => updateStepConfig(step.id, 'angle', a)}
-                            className={`rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
+                            className={`min-h-[38px] rounded-md border px-3 py-1 font-mono text-xs font-semibold sm:min-h-0 sm:px-2.5 ${
                               Number(step.config.angle) === a
                                 ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                                 : 'border-[#ECEEF2] bg-white text-[#33333B]'
@@ -465,18 +458,18 @@ export const PipelineWorkspace: React.FC<{
                     )}
 
                     {step.enabled && step.type === 'watermark' && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2.5 pl-7">
+                      <div className="mt-3 grid grid-cols-1 gap-2 pl-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:pl-7">
                         <input
                           type="text"
                           value={String(step.config.text || '')}
                           onChange={(e) => updateStepConfig(step.id, 'text', e.target.value)}
                           placeholder="Watermark text"
-                          className="rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-xs"
+                          className="min-h-[40px] w-full rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-base sm:min-h-0 sm:w-auto sm:text-xs"
                         />
                         <select
                           value={String(step.config.layout || 'diagonal')}
                           onChange={(e) => updateStepConfig(step.id, 'layout', e.target.value)}
-                          className="rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-xs"
+                          className="min-h-[40px] w-full rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-base sm:min-h-0 sm:w-auto sm:text-xs"
                         >
                           <option value="diagonal">Diagonal</option>
                           <option value="tiled">Tiled</option>
@@ -485,18 +478,18 @@ export const PipelineWorkspace: React.FC<{
                     )}
 
                     {step.enabled && step.type === 'page-numbers' && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2.5 pl-7">
+                      <div className="mt-3 grid grid-cols-1 gap-2 pl-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:pl-7">
                         <input
                           type="text"
                           value={String(step.config.prefix || '')}
                           onChange={(e) => updateStepConfig(step.id, 'prefix', e.target.value)}
                           placeholder="Prefix (e.g. Page )"
-                          className="rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-xs"
+                          className="min-h-[40px] w-full rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-base sm:min-h-0 sm:w-auto sm:text-xs"
                         />
                         <select
                           value={String(step.config.position || 'bottom-center')}
                           onChange={(e) => updateStepConfig(step.id, 'position', e.target.value)}
-                          className="rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-xs"
+                          className="min-h-[40px] w-full rounded-lg border border-[#ECEEF2] bg-white px-2.5 py-1 text-base sm:min-h-0 sm:w-auto sm:text-xs"
                         >
                           <option value="bottom-center">Bottom Center</option>
                           <option value="bottom-right">Bottom Right</option>
@@ -505,7 +498,7 @@ export const PipelineWorkspace: React.FC<{
                     )}
 
                     {step.enabled && step.type === 'invert-grayscale' && (
-                      <div className="mt-3 flex items-center gap-2 pl-7">
+                      <div className="mt-3 flex flex-wrap items-center gap-2 pl-2 sm:pl-7">
                         {[
                           { id: 'invert', label: 'Invert Dark Slides' },
                           { id: 'grayscale', label: 'Grayscale' },
@@ -514,7 +507,7 @@ export const PipelineWorkspace: React.FC<{
                             key={m.id}
                             type="button"
                             onClick={() => updateStepConfig(step.id, 'mode', m.id)}
-                            className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                            className={`min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                               step.config.mode === m.id
                                 ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                                 : 'border-[#ECEEF2] bg-white text-[#33333B]'
@@ -527,7 +520,7 @@ export const PipelineWorkspace: React.FC<{
                     )}
 
                     {step.enabled && step.type === 'nup-handout' && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 pl-7">
+                      <div className="mt-3 flex flex-wrap items-center gap-2 pl-2 sm:pl-7">
                         {[
                           { label: '2-Up', pagesPerSheet: 2, booklet: false },
                           { label: '4-Up', pagesPerSheet: 4, booklet: false },
@@ -556,7 +549,7 @@ export const PipelineWorkspace: React.FC<{
                                   )
                                 );
                               }}
-                              className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                              className={`min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                                 isSelected
                                   ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                                   : 'border-[#ECEEF2] bg-white text-[#33333B]'
@@ -570,11 +563,11 @@ export const PipelineWorkspace: React.FC<{
                     )}
 
                     {step.enabled && step.type === 'compress' && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 pl-7">
+                      <div className="mt-3 flex flex-wrap items-center gap-2 pl-2 sm:pl-7">
                         <button
                           type="button"
                           onClick={() => updateStepConfig(step.id, 'mode', 'preset')}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                          className={`min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                             (step.config.mode || 'preset') === 'preset'
                               ? 'border-[#181920] bg-[#181920] text-white'
                               : 'border-[#ECEEF2] bg-white text-[#666B7A]'
@@ -585,7 +578,7 @@ export const PipelineWorkspace: React.FC<{
                         <button
                           type="button"
                           onClick={() => updateStepConfig(step.id, 'mode', 'target')}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                          className={`min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-semibold sm:min-h-0 ${
                             step.config.mode === 'target'
                               ? 'border-[#181920] bg-[#181920] text-white'
                               : 'border-[#ECEEF2] bg-white text-[#666B7A]'
@@ -606,7 +599,7 @@ export const PipelineWorkspace: React.FC<{
                                 key={cap.label}
                                 type="button"
                                 onClick={() => updateStepConfig(step.id, 'targetKb', cap.kb)}
-                                className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold ${
+                                className={`min-h-[36px] rounded-md border px-2 py-1 font-mono text-[11px] font-semibold sm:min-h-0 ${
                                   Number(step.config.targetKb || 500) === cap.kb
                                     ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                                     : 'border-[#ECEEF2] bg-white text-[#33333B]'
@@ -622,7 +615,7 @@ export const PipelineWorkspace: React.FC<{
                               key={lvl}
                               type="button"
                               onClick={() => updateStepConfig(step.id, 'level', lvl)}
-                              className={`rounded-md border px-2.5 py-1 text-xs font-semibold capitalize ${
+                              className={`min-h-[38px] rounded-md border px-2.5 py-1 text-xs font-semibold capitalize sm:min-h-0 ${
                                 step.config.level === lvl
                                   ? 'border-[#E5322D] bg-[#FFF5F5] text-[#E5322D]'
                                   : 'border-[#ECEEF2] bg-white text-[#33333B]'
@@ -648,7 +641,7 @@ export const PipelineWorkspace: React.FC<{
                     key={s.type}
                     type="button"
                     onClick={() => addStep(s.type)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D]"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[#ECEEF2] bg-white px-3 py-1.5 text-xs font-semibold text-[#33333B] hover:border-[#E5322D] hover:text-[#E5322D] sm:min-h-0"
                   >
                     <Plus className="h-3.5 w-3.5 text-[#E5322D]" />
                     {s.label}
@@ -661,7 +654,7 @@ export const PipelineWorkspace: React.FC<{
       </div>
 
       {/* Right Rail: Saved Recipes & Run Button */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white p-6 lg:w-[340px] lg:border-l lg:border-t-0">
+      <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#ECEEF2] bg-white px-4 pt-4 pb-0 sm:px-6 sm:pt-6 lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-6">
         <div className="space-y-6">
           <div>
             <h2 className="font-display text-lg font-extrabold text-[#181920]">Batch Pipelines</h2>
@@ -691,13 +684,13 @@ export const PipelineWorkspace: React.FC<{
                 value={recipeName}
                 onChange={(e) => setRecipeName(e.target.value)}
                 placeholder="e.g. Monthly Invoice Prep"
-                className="min-w-0 flex-1 rounded-lg border border-[#ECEEF2] px-3 py-1.5 text-xs"
+                className="min-h-[42px] min-w-0 flex-1 rounded-lg border border-[#ECEEF2] px-3 py-1.5 text-base sm:min-h-0 sm:text-xs"
               />
               <button
                 type="button"
                 onClick={handleSaveRecipe}
                 disabled={!recipeName.trim()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3 py-1.5 text-xs font-semibold text-[#181920] hover:border-[#E5322D] disabled:opacity-40"
+                className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-lg border border-[#ECEEF2] bg-[#F6F7FA] px-3.5 py-1.5 text-xs font-semibold text-[#181920] hover:border-[#E5322D] disabled:opacity-40 sm:min-h-0 sm:px-3"
               >
                 <BookmarkPlus className="h-3.5 w-3.5 text-[#E5322D]" />
                 Save
@@ -706,7 +699,7 @@ export const PipelineWorkspace: React.FC<{
             <button
               type="button"
               onClick={() => handleCopyShareLink()}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#DCE0E8] bg-[#FAFBFD] px-3 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#181920] hover:bg-white"
+              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#DCE0E8] bg-[#FAFBFD] px-3 py-2 text-xs font-semibold text-[#181920] transition-colors hover:border-[#181920] hover:bg-white sm:min-h-0"
             >
               {copiedShareUrl ? (
                 <>
@@ -727,7 +720,7 @@ export const PipelineWorkspace: React.FC<{
                 value={copiedShareUrl}
                 aria-label="Shareable workflow URL"
                 onFocus={(e) => e.currentTarget.select()}
-                className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-1.5 font-mono text-[10px] text-[#33333B]"
+                className="w-full rounded-lg border border-[#ECEEF2] bg-[#FAFBFD] px-2.5 py-1.5 font-mono text-base text-[#33333B] sm:text-[10px]"
               />
             )}
           </div>
@@ -760,7 +753,7 @@ export const PipelineWorkspace: React.FC<{
                       <button
                         type="button"
                         onClick={() => handleCopyShareLink(rcp.name, rcp.steps)}
-                        className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#181920]"
+                        className="rounded p-2 text-[#666B7A] hover:bg-white hover:text-[#181920] sm:p-1"
                         title="Copy direct workflow link"
                         aria-label={`Copy share link for ${rcp.name}`}
                       >
@@ -774,7 +767,7 @@ export const PipelineWorkspace: React.FC<{
                             setSavedRecipes(next);
                             saveRecipesSafe(next);
                           }}
-                          className="rounded p-1 text-[#666B7A] hover:bg-white hover:text-[#E5322D]"
+                          className="rounded p-2 text-[#666B7A] hover:bg-white hover:text-[#E5322D] sm:p-1"
                           aria-label="Delete recipe"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -788,7 +781,7 @@ export const PipelineWorkspace: React.FC<{
           </div>
         </div>
 
-        <div className="mt-8">
+        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-[#ECEEF2] bg-white/95 px-4 pt-3 pb-safe backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:border-t-0 lg:bg-transparent lg:p-0">
           <PrimaryActionButton
             label={`Run ${steps.filter((s) => s.enabled).length}-Step Pipeline`}
             disabled={files.length === 0 || steps.filter((s) => s.enabled).length === 0}

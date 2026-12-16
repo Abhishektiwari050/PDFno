@@ -64,7 +64,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
 
   if (!open) return null;
 
-  const totalResponses = snapshot.consentStats.accepted + snapshot.consentStats.essential;
+  const totalResponses = snapshot.consentStats.accepted + snapshot.consentStats.declined;
   const acceptRate =
     totalResponses > 0 ? Math.round((snapshot.consentStats.accepted / totalResponses) * 100) : 0;
 
@@ -113,14 +113,15 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
       aria-label="Cookies and Site Insights"
       data-testid="analytics-modal"
       onClick={onClose}
-      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#181920]/45 p-4 backdrop-blur-[2px]"
+      className="animate-pdfno-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#181920]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-pdfno-modal flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#ECEEF2] bg-white shadow-2xl"
+        className="animate-pdfno-sheet pb-safe flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#ECEEF2] bg-white shadow-2xl sm:rounded-2xl sm:pb-0"
       >
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DCE0E8] sm:hidden" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#ECEEF2] px-6 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#ECEEF2] px-5 pb-3.5 pt-3 sm:gap-4 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FFF1F1] text-[#E5322D]">
               <BarChart3 className="h-4 w-4" />
@@ -139,14 +140,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
             type="button"
             onClick={onClose}
             aria-label="Close insights"
-            className="rounded-lg p-1.5 text-[#666B7A] transition-colors hover:bg-[#F3F4F8] hover:text-[#181920]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#666B7A] transition-colors hover:bg-[#F3F4F8] hover:text-[#181920] sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5">
           {/* Cookie Preference & Acceptance Summary */}
           <section className="rounded-xl border border-[#ECEEF2] bg-[#FAFBFD] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -157,8 +158,8 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
                   <span className="font-mono text-[#E5322D]">
                     {consent === 'accepted'
                       ? 'Accepted'
-                      : consent === 'essential'
-                        ? 'Essential Only'
+                      : consent === 'declined' || consent === 'essential'
+                        ? 'Declined'
                         : 'Not Set'}
                   </span>
                 </span>
@@ -167,16 +168,16 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
                 <button
                   type="button"
                   onClick={() => {
-                    setCookieConsent('essential');
+                    setCookieConsent('declined');
                     refresh();
                   }}
-                  className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                    consent === 'essential'
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-0 ${
+                    consent === 'declined' || consent === 'essential'
                       ? 'border-[#181920] bg-[#181920] text-white'
                       : 'border-[#DCE0E8] bg-white text-[#525665] hover:border-[#181920]'
                   }`}
                 >
-                  Essential Only
+                  Decline
                 </button>
                 <button
                   type="button"
@@ -184,7 +185,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
                     setCookieConsent('accepted');
                     refresh();
                   }}
-                  className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-0 ${
                     consent === 'accepted'
                       ? 'border-[#E5322D] bg-[#E5322D] text-white'
                       : 'border-[#DCE0E8] bg-white text-[#525665] hover:border-[#E5322D]'
@@ -203,9 +204,9 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#666B7A]">Accepted / Essential</div>
+                <div className="text-[11px] text-[#666B7A]">Accepted / Declined</div>
                 <div className="font-mono text-base font-bold text-[#181920] tabular-nums">
-                  {snapshot.consentStats.accepted} / {snapshot.consentStats.essential}
+                  {snapshot.consentStats.accepted} / {snapshot.consentStats.declined}
                 </div>
               </div>
               <div>
@@ -323,14 +324,14 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEEF2] bg-[#FAFBFD] px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEEF2] bg-[#FAFBFD] px-5 py-3 sm:px-6">
           <button
             type="button"
             onClick={() => {
               resetAnalytics();
               refresh();
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#666B7A] transition-colors hover:text-[#E5322D]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[#666B7A] transition-colors hover:text-[#E5322D] sm:min-h-0"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset metrics</span>
@@ -339,7 +340,7 @@ export const AnalyticsModal: React.FC<AnalyticsModalProps> = ({ open, onClose })
           <button
             type="button"
             onClick={handleExportJson}
-            className="pdfno-press inline-flex items-center gap-1.5 rounded-lg bg-[#181920] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#2B2D38]"
+            className="pdfno-press inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#181920] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#2B2D38] sm:min-h-0"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export Insights JSON</span>
