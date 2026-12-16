@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDFno — Free Online PDF &amp; Image Tools (No Uploads, No Ads)</title>
+    <meta
+      name="description"
+      content="Merge, split, compress, edit, sign, redact, compare, OCR, and convert PDFs and images right in your browser. 100% free, zero uploads, no login, no ads."
+    />
+    <meta name="theme-color" content="#E5322D" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PDFno" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PDFno" />
+    <meta property="og:url" content="/" />
+    <meta property="og:title" content="PDFno — Free Online PDF &amp; Image Tools (No Uploads, No Ads)" />
+    <meta
+      property="og:description"
+      content="38 browser-based PDF and image tools that run 100% locally on your device. No accounts, no file uploads, no watermarks, free forever."
+    />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta
+      property="og:image:alt"
+      content="PDFno — 38 Private PDF &amp; Image Tools. Zero Uploads, Offline Ready, Free Forever."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PDFno — Free Online PDF &amp; Image Tools" />
+    <meta
+      name="twitter:description"
+      content="Merge, edit, compress, protect, redact, OCR, compare, and automate PDFs and images privately in your browser — zero uploads, zero ads."
+    />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="PDFno — 38 Private PDF &amp; Image Tools. Zero Uploads, Offline Ready, Free Forever."
+    />
+
+    <!-- Typography: Plus Jakarta Sans (Display & UI) + DM Sans (Body) + JetBrains Mono (Tabular Metrics), non-blocking -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+
+    <!-- Schema.org Structured Data (WebApplication + FAQPage) -->
+    <script id="pdfno-jsonld" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "PDFno",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "isAccessibleForFree": true,
+            "description": "Free, ad-free, 100% browser-local PDF and image studio with 38 tools. Merge, split, compress to exact KB/MB limits, password-protect, edit, sign, redact PII, compare, OCR, and batch-export locally with zero uploads.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does PDFno upload my files to a server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Every PDF and image tool runs strictly in your browser memory using client-side WebAssembly and Web Workers. You can disconnect your Wi-Fi or turn on Airplane Mode and every local tool keeps working with 0 bytes uploaded."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is PDFno really free forever without watermarks or accounts?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Because PDFno runs entirely on your own device, there are no server processing fees, no hourly limits, no forced sign-ups, and no watermarks."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is there a file size or page limit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "PDFno imposes no artificial file size limits. Practical limits depend only on your device's available browser memory—desktop browsers comfortably handle large multi-file batches, while mobile browsers work best under ~50–100 MB per file."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does PDFno work offline and on Mac, Windows, Chromebook, iPhone, and Android?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. PDFno is an installable Progressive Web App (PWA) that works in any modern browser across desktop and mobile devices, even when offline."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Redact PDF permanently remove hidden text?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. True Redact flattens and rasterizes redacted pages before exporting so underlying sensitive text cannot be copied or recovered from the PDF structure."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-white text-[#181920] antialiased selection:bg-[#E5322D]/15 selection:text-[#C8231E]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

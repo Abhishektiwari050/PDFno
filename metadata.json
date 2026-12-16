@@ -1,0 +1,6 @@
+{
+  "name": "PDFno",
+  "description": "Free, ad-free, 100% browser-based PDF and image studio — no uploads, no accounts, no limits.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

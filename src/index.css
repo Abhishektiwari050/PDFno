@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-crimson: #E5322D;
+  --color-crimson-hover: #CC2621;
+  --color-crimson-soft: #FFF1F1;
+  --color-canvas: #FFFFFF;
+  --color-workbench: #F6F7FA;
+  --color-hairline: #ECEEF2;
+  --color-ink: #181920;
+  --color-ink-muted: #666B7A;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Crisp WCAG AA focus ring */
+:focus-visible {
+  outline: 2px solid #E5322D;
+  outline-offset: 2px;
+}
+
+/* Subtle checkerboard background for transparent PNG previews */
+.bg-checkerboard {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #eceef2 25%, transparent 25%),
+    linear-gradient(-45deg, #eceef2 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eceef2 75%),
+    linear-gradient(-45deg, transparent 75%, #eceef2 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Hardware-accelerated compositor-only micro-interactions (transform & opacity only) */
+@keyframes pdfno-dropdown-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale3d(0.982, 0.982, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes pdfno-dropdown-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale3d(0.986, 0.986, 1);
+  }
+}
+
+@keyframes pdfno-menu-swap {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--pdfno-slide-x, 10px), 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pdfno-menu-item-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pdfno-view-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale3d(0.996, 0.996, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes pdfno-breadcrumb-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pdfno-fade-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pdfno-modal-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale3d(0.975, 0.975, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+@keyframes pdfno-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes pdfno-drawer-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-pdfno-dropdown {
+  animation: pdfno-dropdown-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+.animate-pdfno-dropdown-exit {
+  animation: pdfno-dropdown-out 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.animate-pdfno-menu-swap {
+  animation: pdfno-menu-swap 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-menu-item {
+  animation: pdfno-menu-item-in 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 14ms);
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-view-in {
+  animation: pdfno-view-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-breadcrumb {
+  animation: pdfno-breadcrumb-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-fade-up {
+  animation: pdfno-fade-up 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-modal {
+  animation: pdfno-modal-in 195ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-pdfno-backdrop {
+  animation: pdfno-backdrop-in 160ms ease-out forwards;
+  will-change: opacity;
+}
+
+.animate-pdfno-drawer {
+  animation: pdfno-drawer-in 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.pdfno-glide-bar {
+  transform-origin: left center;
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease-out;
+  will-change: transform, opacity;
+}
+
+.pdfno-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pdfno-press:active {
+  transform: scale3d(0.982, 0.982, 1);
+}
+
+/* Skip offscreen layout & paint work during 60/120Hz scrolling */
+.pdfno-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+/* Isolate individual PDF thumbnail cards so progressive decodes never reflow the grid */
+.pdfno-thumb-card {
+  contain: layout style paint;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
