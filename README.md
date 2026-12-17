@@ -37,6 +37,10 @@ Most online PDF websites upload your contracts, bank statements, medical forms, 
 
 ## Screenshots & Demos
 
+<video src="https://github.com/Abhishektiwari050/PDFno/raw/main/docs/demos/pdfno-demo.mp4" controls muted autoplay loop playsinline width="100%"></video>
+
+> [Watch / Download Full Demo Video (MP4)](./docs/demos/pdfno-demo.mp4)
+
 | 38 Browser-Local PDF & Image Tools | 1-Click Batch Pipelines (Students & Teams) |
 | :---: | :---: |
 | ![PDFno Homepage — 38 Browser-Local PDF & Image Tools](./docs/screenshots/01-home-hub.jpg) | ![PDFno Batch Pipelines — Invert, 2-Up Handout, Page Numbers & Compress](./docs/screenshots/04-batch-pipeline.jpg) |
