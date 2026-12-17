@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./public/og-image.jpg" alt="PDFno — 38 Private PDF & Image Tools. Zero Uploads, Offline Ready, Free Forever." width="100%" />
+<img src="./public/logo.jpg" alt="PDFno Logo" width="110" />
 
 # PDFno
 
