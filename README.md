@@ -72,7 +72,10 @@ Most online PDF websites upload your contracts, bank statements, medical forms, 
 
 ## Complete 38-Tool Directory
 
-Every tool supports direct deep-linking via `#tool-id` (for bookmarking or sharing in Slack, Teams, or class group chats):
+Every tool supports direct deep-linking via `#tool-id` (for bookmarking or sharing in Slack, Teams, or class group chats).
+
+<details>
+<summary><strong>Click to expand all 38 browser-local tools</strong></summary>
 
 ### 1. Organize, Edit, Sign & Diff (`12 tools`)
 | Tool | Route | What It Does |
@@ -135,6 +138,8 @@ Every tool supports direct deep-linking via `#tool-id` (for bookmarking or shari
 | Tool | Route | What It Does |
 | :--- | :--- | :--- |
 | **Batch Pipeline** | `#batch-pipeline` | Chain multiple PDF tools into reusable 1-click recipes with shareable URLs |
+
+</details>
 
 ---
 
