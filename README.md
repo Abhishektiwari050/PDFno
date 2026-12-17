@@ -37,9 +37,13 @@ Most online PDF websites upload your contracts, bank statements, medical forms, 
 
 ## Screenshots & Demos
 
-<video src="https://github.com/Abhishektiwari050/PDFno/raw/main/docs/demos/pdfno-demo.mp4" controls muted autoplay loop playsinline width="100%"></video>
+<div align="center">
 
-> [Watch / Download Full Demo Video (MP4)](./docs/demos/pdfno-demo.mp4)
+![PDFno Live Walkthrough](./docs/demos/pdfno-demo.gif)
+
+*38 browser-local PDF & image tools — zero server uploads, instant `Ctrl+K` search, and 1-click batch pipelines*
+
+</div>
 
 | 38 Browser-Local PDF & Image Tools | 1-Click Batch Pipelines (Students & Teams) |
 | :---: | :---: |
@@ -50,8 +54,6 @@ Most online PDF websites upload your contracts, bank statements, medical forms, 
 | :---: | :---: |
 | ![PDFno True Redact PDF Workspace](./docs/screenshots/02-true-redact.jpg) | ![PDFno Compress PDF Workspace](./docs/screenshots/03-compress-result.jpg) |
 | *Auto-scan emails, phones, SSNs, or custom words and permanently rasterize redacted pages* | *Binary-search exact KB/MB portal limits or process multiple PDFs in Bulk Mode — `0 B uploaded`* |
-
-> **Want looping GIF demos too?** Whenever you record short clips, run `./scripts/to-gif.sh` (see [`docs/demos/README.md`](./docs/demos/README.md)) and drop them into `docs/demos/` to swap any screenshot above for an animated walkthrough.
 
 ---
 
