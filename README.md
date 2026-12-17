@@ -36,15 +36,20 @@
 
 <br />
 
-Most online PDF websites upload your contracts, bank statements, medical forms, and assignments to remote servers—then hit you with hourly caps, watermarks, or forced sign-ups.
+```mermaid
+flowchart LR
+    A[Your Files] --> B[Browser Memory]
+    B --> C[Web Workers<br/>PDF-lib · PDF.js · Tesseract]
+    C --> D[Instant Download / ZIP]
+    B -. 0 Bytes Uploaded .-> E((Remote Servers))
+    style E fill:#fee2e2,stroke:#E5322D,color:#991b1b
+    style D fill:#dcfce7,stroke:#16a34a,color:#166534
+```
 
-**PDFno runs every single operation strictly inside your browser's memory.**
-
-* **0 Bytes Uploaded**: Open DevTools (`F12` → Network) or switch on **Airplane Mode**—every local tool continues running with zero network calls.
-* **Built for College Students**: Invert dark lecture slides into printable white 2-Up handouts (~80% ink savings), merge & compress assignments strictly under 2 MB Canvas/Moodle caps, scan handwritten notes, and run offline OCR for Ctrl+F textbook search.
-* **Built for Businesses & Teams**: Permanently burn out SSNs/emails/phones with **True PII Redact**, lock payroll & HR PDFs with **128-bit Protect PDF**, visually diff contracts locally, scrub hidden metadata, and download a 1-page **IT Security Summary PDF** for compliance approval.
-* **Smooth 60/120fps UI**: Heavy merges, splits, encryption, ZIP exports, PDF rasterization, and OCR run off the main thread in dedicated Web Workers.
-* **Universal Bulk Mode + ZIP Batch Export**: Drop multiple files into any tool or queue outputs across different tools into a single `.zip` archive.
+* **0 Bytes Uploaded**: Switch on **Airplane Mode** or check DevTools (`F12` → Network)—every tool runs locally.
+* **Built for Students**: Invert dark slides into white 2-Up handouts (~80% ink savings) & compress to exact MB limits.
+* **Built for Teams**: Burn-in PII redaction, 128-bit encryption, visual PDF diff, and metadata scrubbing.
+* **60/120fps Web Workers**: Heavy merges, OCR, and ZIP exports run off the main thread.
 
 ---
 
