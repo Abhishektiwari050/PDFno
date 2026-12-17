@@ -1,14 +1,17 @@
 <div align="center">
 
-<img src="./public/logo.jpg" alt="PDFno Logo" width="110" />
+<img src="./public/logo.png" alt="PDFno Logo" width="130" />
 
 # PDFno
 
-**Free, Ad-Free, 100% Browser-Local PDF & Image Studio (38 Tools · Zero Uploads · Offline PWA)**
+### **The 100% Browser-Local PDF & Image Studio**
+*38 tools · 0 bytes uploaded · No ads · No login · Works offline*
 
-### 👉 [Launch Live App — pdfno.vercel.app](https://pdfno.vercel.app)
+<p>
+  <a href="https://pdfno.vercel.app"><img src="https://img.shields.io/badge/Launch%20App-pdfno.vercel.app-E5322D?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch PDFno" /></a>
+  <a href="https://github.com/Abhishektiwari050/PDFno/stargazers"><img src="https://img.shields.io/github/stars/Abhishektiwari050/PDFno?style=for-the-badge&logo=github&color=181920" alt="GitHub Stars" /></a>
+</p>
 
-[![Live App](https://img.shields.io/badge/Live%20App-pdfno.vercel.app-E5322D?style=for-the-badge&logo=vercel&logoColor=white)](https://pdfno.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E5322D.svg?style=flat-square)](./LICENSE)
 [![Tools: 38 Browser-Local](https://img.shields.io/badge/Tools-38%20Browser--Local-181920.svg?style=flat-square)](#-complete-38-tool-directory)
 [![Uploads: 0 Bytes](https://img.shields.io/badge/Server%20Uploads-0%20Bytes-16A34A.svg?style=flat-square)](#-architecture--zero-upload-privacy)
@@ -22,6 +25,16 @@
 ---
 
 ## Why PDFno?
+
+| Feature | PDFno | Typical Cloud PDF Sites |
+| :--- | :--- | :--- |
+| **File Privacy** | **0 Bytes Uploaded** (100% in-browser) | Uploaded to remote servers |
+| **Limits & Paywalls** | **Free Forever** (no file/hour caps) | 2–3 tasks/hour, then paywall |
+| **Offline Support** | **Full Offline PWA** | Requires internet |
+| **PII Redaction** | **True Burn-In Rasterization** | Often reversible overlays |
+| **Batch Workflows** | **1-Click Shareable Pipelines** | Paid tier only |
+
+<br />
 
 Most online PDF websites upload your contracts, bank statements, medical forms, and assignments to remote servers—then hit you with hourly caps, watermarks, or forced sign-ups.
 
